@@ -72,7 +72,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 
 1. **Wrong InfluxDB port:** InfluxDB is on 8086, not 5001 (5001 was legacy SQLite server)
 2. **Wrong HTTP status code:** InfluxDB returns 204 (not 201) on successful write
-3. **IP mismatch:** `DB_SERVER_URL` in `config.h` must match Raspberry Pi IP (192.168.99.134)
+3. **IP mismatch:** `DB_SERVER_URL` in `config.h` must match Raspberry Pi IP (10.128.198.28)
 4. **Missing/invalid token:** `INFLUX_TOKEN` must be set in `config.h` after InfluxDB setup
 5. **Token permissions:** ESP8266 token needs **write** permission, Grafana token needs **read** permission
 6. **Sensor voltage:** Must power sensor from 3.3V pin, not 5V (ADC max is 1.0V)
@@ -89,9 +89,9 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 
 **Raspberry Pi 5 Server:**
 - Username: `omedeiro`
-- IP Address: `192.168.99.134`
-- InfluxDB: `http://192.168.99.134:8086`
-- Grafana (local): `http://192.168.99.134:3000`
+- IP Address: `10.128.198.28` (DHCP on `Alcott_WiFi` since 2026-11-28; previously `192.168.99.134` on `Starry00920`). SSH alias: `pi-ip`
+- InfluxDB: `http://10.128.198.28:8086`
+- Grafana (local): `http://10.128.198.28:3000`
 - Grafana (public): `https://soil.owenmedeiros.com`
 - Data Storage: `/mnt/sensor-data` (256GB USB drive)
 - Cloudflare Tunnel: `soil-sensor-grafana` (ID: ec9b412a-098a-45d2-8060-f2fa7b23b477)
