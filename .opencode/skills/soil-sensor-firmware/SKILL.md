@@ -65,7 +65,7 @@ diagnosing WiFi issues remotely.
   never recover. Use router DHCP reservations for stable IPs instead.
 - Credentials persist in SDK flash (`WiFi.persistent(true)` + `WiFi.disconnect(false)`),
   and runtime reconnects use explicit `WiFi.begin(WIFI_SSID, ...)`.
-- With hardcoded credentials the WiFiManager captive portal is **never**
+- With hardcoded credentials the setup portal is **never**
   entered — failed boots return to the stability manager instead of blocking
   180 s in the `SoilSensor-Setup` portal. The portal only appears when
   `WIFI_SSID` is empty.
@@ -97,10 +97,18 @@ Calibrate via:
 Credentials are normally hardcoded in `firmware/src/secrets.h` (`WIFI_SSID`,
 `WIFI_PASSWORD`); as of v2.4.0 the captive portal is only used when
 `WIFI_SSID` is empty:
-1. ESP8266 creates AP named `SoilSensor-Setup`
-2. User connects, captive portal appears
-3. User selects network + password
-4. Device reboots, connects to WiFi
+1. ESP8266 creates an open AP named `SoilSensor-Setup` and scans for networks
+2. User joins it; the phone pops the setup page up (or open `http://192.168.4.1`)
+3. User taps a network and enters the password; the page shows live progress
+   and a "Wrong password" / "out of range" message on failure
+4. On success the page shows the sensor's new IP, the AP closes, and boot
+   continues — no reboot. The credentials are saved in SDK flash and reused on
+   later boots
+
+The portal is our own code, not a library: `wifi_portal.{h,cpp}` (soft-AP,
+wildcard DNS, `GET /api/status`, `GET /api/scan`, `POST /api/connect`) and
+`portal_page.h` (the single-file page, embedded in flash). It closes after
+`PORTAL_IDLE_TIMEOUT` (180 s) without a request.
 
 With hardcoded credentials the device never opens the portal — if WiFi is
 down at boot it retries in the background (backoff 5s→60s) and restarts after
@@ -165,7 +173,8 @@ See `docs/MULTI_SENSOR_GUIDE.md` for the complete deployment guide.
 - `config.h` — **all configuration constants** (InfluxDB URL, tokens, WiFi settings)
 - `sensor.{h,cpp}` — ADC reading + moisture calculation
 - `database_client.{h,cpp}` — InfluxDB line protocol, HTTP POST, retry logic, queue drain
-- `wifi_manager.{h,cpp}` — WiFi + captive portal, power management tuning
+- `wifi_manager.{h,cpp}` — WiFi connect flow, power management tuning
+- `wifi_portal.{h,cpp}`, `portal_page.h` — setup portal (soft-AP + captive DNS + setup page)
 - `wifi_stability.{h,cpp}` — reconnection logic, event handlers, diagnostics
 - `reading_queue.{h,cpp}` — circular buffer for failed readings (max 20)
 - `web_server.{h,cpp}` — local HTTP server (optional, can disable)
@@ -175,5 +184,4 @@ See `docs/MULTI_SENSOR_GUIDE.md` for the complete deployment guide.
 
 - ESP8266 has **~40KB free heap** — avoid large buffers
 - ADC is **10-bit** (0-1023), max input **1.0V** — sensor must use 3.3V power, not 5V
-- WiFiManager library version pinned: `tzapu/WiFiManager@^0.16.0`
 - ArduinoJson library: `bblanchon/ArduinoJson@^6.21.3`
