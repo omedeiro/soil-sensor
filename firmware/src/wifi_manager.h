@@ -8,14 +8,14 @@
 
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
-#include <WiFiManager.h>   // tzapu/WiFiManager
 #include "config.h"
 
 class WifiConnection {
 public:
     WifiConnection();
 
-    /// Attempt to connect. If no saved credentials, launch a captive portal.
+    /// Attempt to connect. With no hardcoded or saved credentials, open the
+    /// setup portal (wifi_portal.h).
     bool connect();
 
     /// Returns true when the station is connected to an AP.
@@ -26,9 +26,6 @@ public:
 
     /// Reset saved credentials (useful for a "factory reset" button).
     void resetSettings();
-
-private:
-    WiFiManager _wm;
 };
 
 #endif // WIFI_MANAGER_WRAPPER_H

@@ -4,19 +4,15 @@
  */
 
 #include "wifi_manager.h"
-
-
+#include <memory>
+#include "wifi_portal.h"
 
 WifiConnection::WifiConnection() {}
 
 bool WifiConnection::connect() {
     Serial.println(F("[WiFi] Starting connection…"));
 
-    // Set a timeout so the captive portal doesn't block forever
-    _wm.setConfigPortalTimeout(180);
-    _wm.setConnectTimeout(60);  // Increased timeout for slower networks
-
-    // If hardcoded credentials are provided, bypass WiFiManager entirely.
+    // If hardcoded credentials are provided, skip the setup portal entirely.
     if (strlen(WIFI_SSID) > 0) {
         Serial.println(F("[WiFi] Using hardcoded credentials"));
         // Persist credentials in SDK flash so WiFi.reconnect() works after
@@ -111,7 +107,7 @@ bool WifiConnection::connect() {
             return true;
         }
         Serial.println(F("[WiFi] Hardcoded credentials failed — will keep retrying in background"));
-        // Do NOT fall through to the WiFiManager captive portal: it blocks for
+        // Do NOT fall through to the setup portal: it blocks for
         // up to 180 s and is useless when credentials are known (e.g. the
         // router is still rebooting after a power outage). Return false and
         // let the WiFi stability manager retry with backoff / restart.
@@ -120,12 +116,34 @@ bool WifiConnection::connect() {
         return false;
     }
 
-    // No hardcoded credentials — use WiFiManager captive portal flow
-    bool connected;
-    if (strlen(AP_PASSWORD) > 0) {
-        connected = _wm.autoConnect(AP_NAME, AP_PASSWORD);
+    // No hardcoded credentials — use the ones a previous portal session saved
+    // to SDK flash, and open the setup portal if there are none or they fail.
+    WiFi.persistent(true);
+    WiFi.mode(WIFI_STA);
+    bool connected = false;
+    if (WiFi.SSID().length() > 0) {
+        Serial.print(F("[WiFi] Connecting to saved network "));
+        Serial.println(WiFi.SSID());
+        WiFi.begin();
+        unsigned long start = millis();
+        while (millis() - start < SAVED_CONNECT_TIMEOUT * 1000UL) {
+            if (WiFi.localIP().isSet()) {
+                connected = true;
+                break;
+            }
+            delay(500);
+            Serial.print('.');
+        }
+        Serial.println();
     } else {
-        connected = _wm.autoConnect(AP_NAME);
+        Serial.println(F("[WiFi] No saved network"));
+    }
+
+    if (!connected) {
+        // Heap-allocated and freed before returning: the portal's HTTP server
+        // owns port 80, which the monitoring dashboard needs afterwards.
+        std::unique_ptr<SetupPortal> portal(new SetupPortal());
+        connected = portal->run(AP_NAME, AP_PASSWORD, PORTAL_IDLE_TIMEOUT);
     }
 
     if (connected) {
@@ -163,30 +181,7 @@ bool WifiConnection::connect() {
         Serial.println(F("[WiFi] Power management configured for stability"));
         
     } else {
-        Serial.println(F("[WiFi] Failed to connect (portal timed out)"));
-        // Fallback: try hard-coded credentials if provided
-        if (strlen(WIFI_SSID) > 0) {
-            Serial.printf("[WiFi] Trying fallback SSID: %s\n", WIFI_SSID);
-            WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-            unsigned long start = millis();
-            while (WiFi.status() != WL_CONNECTED &&
-                   millis() - start < (unsigned long)WIFI_CONNECT_TIMEOUT * 1000) {
-                delay(500);
-                Serial.print('.');
-                yield();  // Feed watchdog
-            }
-            Serial.println();
-            connected = WiFi.status() == WL_CONNECTED;
-            if (connected) {
-                Serial.print(F("[WiFi] ✓ Connected via fallback! IP: "));
-                Serial.println(WiFi.localIP());
-                
-                // Apply same power management settings
-                WiFi.setSleepMode(WIFI_NONE_SLEEP);
-                WiFi.setOutputPower(20.5);
-                WiFi.setAutoReconnect(true);
-            }
-        }
+        Serial.println(F("[WiFi] Not connected (setup portal closed)"));
     }
     return connected;
 }
@@ -208,6 +203,7 @@ String WifiConnection::localIP() {
 }
 
 void WifiConnection::resetSettings() {
-    _wm.resetSettings();
+    WiFi.persistent(true);
+    WiFi.disconnect(true, true);  // drop the link and erase the stored SSID/password
     Serial.println(F("[WiFi] Saved credentials erased"));
 }

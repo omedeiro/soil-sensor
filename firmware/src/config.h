@@ -18,14 +18,16 @@
 #define BUILD_TIME          __TIME__
 
 // ─── WiFi ────────────────────────────────────────────────────────────────────
-// If WiFiManager captive portal times out, these are the fallback credentials.
-// Leave empty to rely solely on the captive-portal flow.
-// NOTE: WIFI_SSID and WIFI_PASSWORD are defined in secrets.h (gitignored).
+// WIFI_SSID and WIFI_PASSWORD are defined in secrets.h (gitignored). When
+// WIFI_SSID is empty the device is provisioned through the setup portal
+// instead (wifi_portal.cpp) and remembers what was entered there.
 #define WIFI_CONNECT_TIMEOUT 90    // seconds
 
-// WiFiManager access-point name (shown when device is unconfigured)
+// Setup-portal access point (shown when the device has no working credentials)
 #define AP_NAME             "SoilSensor-Setup"
-#define AP_PASSWORD         ""     // leave empty for open AP
+#define AP_PASSWORD         ""     // leave empty for an open AP; otherwise 8+ chars
+#define SAVED_CONNECT_TIMEOUT 60   // seconds to try portal-saved credentials at boot
+#define PORTAL_IDLE_TIMEOUT 180    // seconds without a request before the portal closes
 
 // ─── Device Type ─────────────────────────────────────────────────────────────
 // Selects which kind of sensor is wired to this board. Only one path is

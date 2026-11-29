@@ -5,7 +5,7 @@
  *
  * Flow:
  *   1. Init serial + sensor
- *   2. Connect to WiFi (captive-portal provisioning via WiFiManager)
+ *   2. Connect to WiFi (hardcoded credentials, or the setup portal)
  *   3. Sync time via NTP
  *   4. Start HTTP server (dashboard + JSON API)
  *   5. Loop: read sensor at configured interval, send to InfluxDB

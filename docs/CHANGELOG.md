@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### WiFi Setup Portal Redesign
+- **`firmware/src/wifi_portal.{h,cpp}`, `firmware/src/portal_page.h`** — New: the `SoilSensor-Setup` portal is now our own single-page UI instead of the stock WiFiManager pages. Networks are scanned before the phone connects and listed strongest-first with signal bars; tapping one opens the password field in place, and joining reports live progress, a specific failure reason (wrong password / out of range), and the sensor's new IP on success. Light and dark themes, one HTTP request to load, no external assets
+- **`firmware/src/wifi_manager.{h,cpp}`** — Uses credentials saved by the portal on later boots, opens the portal when there are none or they fail; continues booting after a successful join instead of restarting. Behaviour with hardcoded `WIFI_SSID` is unchanged (the portal is never opened)
+- **`firmware/platformio.ini`** — Dropped the `tzapu/WiFiManager` dependency
+
 #### Main Dashboard Split: Traces vs. Dropdown
 - **`grafana-dashboards/soil-moisture-main.json`** — The Sensor dropdown and the four panels that filtered on it (the colored plant heading, "Current Moisture Levels", "Moisture Trends", "Raw ADC Values") are gone. What is left needs nothing selected first: the status bar, one full-width single-trace moisture panel per plant, and the ambient temperature/humidity panels. `templating.list` is now empty, and the per-plant traces moved up under the status bar with ambient climate below them
 - **`grafana-dashboards/sensor-explorer.json`** — New generated dashboard (uid `sensor-explorer-v1`, tags `overview`, `sensors`, `explorer`) holding exactly what moved off the main dashboard: the custom Sensor variable and the four panels that read `${sensor}`
