@@ -6,7 +6,8 @@ description: Configure and deploy Grafana dashboards for the soil sensor project
 # Grafana Dashboard Configuration (v2.7.0)
 
 Two Grafana dashboards are **auto-generated** from centralized configuration:
-`soil-moisture-main.json` (status bar, one moisture trace per plant, ambient
+`soil-moisture-main.json` (Needs Water tile and a status card per plant, status
+strip, current-moisture bar gauge, one moisture trace per plant, ambient
 climate — no template variables) and `sensor-explorer.json` (the Sensor
 dropdown and every panel that filters on it).
 **Never manually edit `grafana-dashboards/soil-moisture-main.json` or
@@ -147,7 +148,7 @@ Always run `./scripts/validate-config.py` before generating.
 
 ## Grafana Dashboards (`/grafana-dashboards/`)
 
-- `soil-moisture-main.json` — Main overview, one trace per plant (auto-generated, don't edit manually)
+- `soil-moisture-main.json` — Main overview, status card + trace per plant (auto-generated, don't edit manually)
 - `sensor-explorer.json` — Sensor dropdown + the panels that filter on it (auto-generated, don't edit manually)
 - `watering-history.json` — Watering event detection and tracking (v2.12.3)
 - `sensor-details.json` — Individual sensor deep-dive

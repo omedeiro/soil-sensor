@@ -5,9 +5,10 @@ Generate Grafana dashboards from centralized sensor configuration.
 This script reads sensors-config.json and generates two dashboards with all
 sensor configurations, labels, colors, and filters:
 
-  * soil-moisture-main.json — the main dashboard. No template variables: the
-    status bar, the current-moisture bar gauge, one full-width trace panel per
-    plant, and the ambient climate panels.
+  * soil-moisture-main.json — the main dashboard. No template variables: a
+    "Needs Water" tile and one status card per plant, the status strip, the
+    current-moisture bar gauge, one trace panel per plant (two columns), and
+    the ambient climate panels.
   * sensor-explorer.json — the Sensor dropdown and every panel that filters on
     it (plant heading, current levels, overlaid moisture trends, raw ADC).
 
@@ -96,8 +97,267 @@ def create_field_override(sensor, is_bargauge=False):
     return override
 
 
+# Status colors for "how dry is this plant": below thresholds.low, between
+# low and medium, at or above medium. Used by the plant cards and the dry-zone
+# band on the per-plant charts.
+STATUS_COLORS = ("red", "yellow", "green")
+
+# Fixed lookback for the "now" tiles at the top (plant cards and Needs Water).
+# Matches the dashboard's default range, so the sparkline shows the same week
+# as the charts below on first load.
+CARD_LOOKBACK = "-7d"
+
+
+def tile_grid(count, y, h, max_per_row=4):
+    """Lay out `count` equal tiles in balanced rows starting at grid row y.
+
+    Every row spans all 24 columns (1-4 tiles -> w 24/12/8/6), and no row is
+    ever a lone tile when count >= 2. Returns (cells, next_y); cells are in
+    reading order, which is also the order Grafana stacks them on a phone.
+    """
+    rows = -(-count // max_per_row)
+    base, extra = divmod(count, rows)
+    cells = []
+    for r in range(rows):
+        per = base + (1 if r < extra else 0)
+        w = 24 // per
+        cells += [{"x": c * w, "y": y + r * h, "w": w, "h": h} for c in range(per)]
+    return cells, y + rows * h
+
+
+def two_column_grid(count, y, h):
+    """Lay out `count` panels in pairs of w=12; an odd last panel is w=24.
+
+    Returns (cells, next_y).
+    """
+    cells = []
+    for i in range(count):
+        last_odd = (i == count - 1 and count % 2 == 1)
+        cells.append({
+            "x": 0 if last_odd else (i % 2) * 12,
+            "y": y + (i // 2) * h,
+            "w": 24 if last_odd else 12,
+            "h": h
+        })
+    return cells, y + -(-count // 2) * h
+
+
+def create_row_panel(title, panel_id, y):
+    """An expanded section header row (no datasource, no queries)."""
+    return {
+        "id": panel_id,
+        "type": "row",
+        "title": title,
+        "gridPos": {"x": 0, "y": y, "w": 24, "h": 1},
+        "collapsed": False,
+        "panels": []
+    }
+
+
+def create_needs_water_panel(sensors, grafana_config, grid_pos):
+    """Count of plants whose latest reading is below their thresholds.low.
+
+    Shows "All good" on green at 0 and the count on red otherwise. Each
+    sensor is compared against its own threshold from sensors-config.json.
+    It looks back CARD_LOOKBACK, the same window the plant cards use, so the
+    count always equals the number of red cards: a dry plant whose sensor
+    has gone silent is still counted on its last known value.
+    """
+    dry_clause = " or ".join(
+        f'(r.device_id == "{s["id"]}" and r._value < {float(s["thresholds"]["low"])})'
+        for s in sensors
+    )
+    query = (
+        f'from(bucket: "{grafana_config["bucket"]}")\n'
+        f'  |> range(start: {CARD_LOOKBACK})\n'
+        f'  |> filter(fn: (r) => r._measurement == "{grafana_config["measurement"]}")\n'
+        f'  |> filter(fn: (r) => r.location != "backyard")\n'
+        f'  |> filter(fn: (r) => r._field == "moisture")\n'
+        f'  |> filter(fn: (r) => r.device_id =~ /{all_sensors_filter(sensors)}/)\n'
+        f'  |> group(columns: ["device_id"])\n'
+        f'  |> last()\n'
+        f'  |> map(fn: (r) => ({{r with _value: if {dry_clause} then 1.0 else 0.0}}))\n'
+        f'  |> group()\n'
+        f'  |> sum()'
+    )
+    return {
+        "id": 10,
+        "type": "stat",
+        "title": "💧 Needs Water",
+        "gridPos": grid_pos,
+        "datasource": {
+            "type": "influxdb",
+            "uid": grafana_config["influxdb_datasource_uid"]
+        },
+        "targets": [
+            {
+                "query": query,
+                "refId": "A"
+            }
+        ],
+        "options": {
+            "graphMode": "none",
+            "colorMode": "background",
+            "textMode": "value",
+            "reduceOptions": {
+                "values": False,
+                "calcs": ["lastNotNull"]
+            }
+        },
+        "fieldConfig": {
+            "defaults": {
+                "unit": "none",
+                "decimals": 0,
+                "noValue": "No readings",
+                "mappings": [
+                    {
+                        "type": "value",
+                        "options": {
+                            "0": {"text": "All good", "color": "green", "index": 0}
+                        }
+                    }
+                ],
+                "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                        {"color": "green", "value": None},
+                        {"color": "red", "value": 1}
+                    ]
+                }
+            },
+            "overrides": []
+        }
+    }
+
+
+def create_plant_card_panel(sensor, panel_id, grid_pos, grafana_config):
+    """One status card per plant: current moisture, sparkline, reading age.
+
+    Target A is the hourly last value over a fixed CARD_LOOKBACK window (the
+    final point is the latest reading). It deliberately does not follow the
+    dashboard time picker: the card is a "now" status, so it must agree with
+    Needs Water and the bar gauge even when a viewer zooms the charts into a
+    past range. Target B is the number of seconds
+    since the plant's last reading over a fixed 30-day lookback, so a silent
+    sensor keeps its last value and its "Last reading" tile goes yellow then
+    red instead of the card going blank. Moisture is colored by the plant's
+    thresholds.low / thresholds.medium.
+    """
+    base = (
+        f'from(bucket: "{grafana_config["bucket"]}")\n'
+        '  |> range(start: {range})\n'
+        f'  |> filter(fn: (r) => r._measurement == "{grafana_config["measurement"]}")\n'
+        f'  |> filter(fn: (r) => r._field == "moisture")\n'
+        f'  |> filter(fn: (r) => r.device_id == "{sensor["id"]}")\n'
+        '  |> group()\n'
+    )
+    moisture_query = (
+        base.replace("{range}", CARD_LOOKBACK)
+        + '  |> sort(columns: ["_time"])\n'
+        + '  |> aggregateWindow(every: 1h, fn: last, createEmpty: false)\n'
+        # Drop the tag columns group() turned into string fields, so the card
+        # gets one plain time/value series.
+        + '  |> keep(columns: ["_time", "_value"])'
+    )
+    age_query = (
+        base.replace("{range}", "-30d")
+        + '  |> max(column: "_time")\n'
+        + '  |> map(fn: (r) => ({_time: r._time, _value: float(v: int(v: now()) - int(v: r._time)) / 1000000000.0}))'
+    )
+    thresholds = sensor["thresholds"]
+    return {
+        "id": panel_id,
+        "type": "stat",
+        "title": sensor["plant"],
+        "gridPos": grid_pos,
+        "datasource": {
+            "type": "influxdb",
+            "uid": grafana_config["influxdb_datasource_uid"]
+        },
+        "targets": [
+            {
+                "query": moisture_query,
+                "refId": "A"
+            },
+            {
+                "query": age_query,
+                "refId": "B"
+            }
+        ],
+        "options": {
+            "graphMode": "area",
+            "colorMode": "value",
+            "textMode": "value_and_name",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "wideLayout": True,
+            "reduceOptions": {
+                "values": False,
+                "calcs": ["lastNotNull"]
+            }
+        },
+        "fieldConfig": {
+            "defaults": {
+                "unit": "percent",
+                "decimals": 0,
+                "min": 0,
+                "max": 100,
+                "noValue": "–",
+                "mappings": [],
+                "color": {"mode": "thresholds"},
+                "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                        {"color": STATUS_COLORS[0], "value": None},
+                        {"color": STATUS_COLORS[1], "value": thresholds["low"]},
+                        {"color": STATUS_COLORS[2], "value": thresholds["medium"]}
+                    ]
+                }
+            },
+            "overrides": [
+                {
+                    "matcher": {"id": "byFrameRefID", "options": "A"},
+                    "properties": [
+                        {"id": "displayName", "value": "Moisture"}
+                    ]
+                },
+                {
+                    "matcher": {"id": "byFrameRefID", "options": "B"},
+                    "properties": [
+                        {"id": "displayName", "value": "Last reading"},
+                        {"id": "unit", "value": "s"},
+                        {"id": "decimals", "value": 0},
+                        {
+                            "id": "thresholds",
+                            "value": {
+                                "mode": "absolute",
+                                "steps": [
+                                    {"color": "green", "value": None},
+                                    {"color": "yellow", "value": 900},
+                                    {"color": "red", "value": 3600}
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+
+
 def create_dashboard(config):
-    """Create the main dashboard: status bar, bar gauge, traces, ambient climate.
+    """Create the main dashboard.
+
+    Top to bottom (which is also the order a phone stacks the panels in):
+
+      1. "Needs Water" plus one status card per plant, in balanced rows
+      2. status strip: System Status, Raspberry Pi Uptime, Last Updated
+      3. row "Moisture by plant": the current-moisture bar gauge, then one
+         trace per plant in two columns
+      4. row "Ambient climate": temperature/humidity stats and trends
+
+    Everything per-plant is generated from sensors-config.json, so adding a
+    sensor there adds its card, bar and chart and re-flows the grid.
 
     This dashboard deliberately has no template variables, so the
     current-moisture bar gauge here filters on the configured sensor ids
@@ -109,31 +369,76 @@ def create_dashboard(config):
     grafana_config = config["grafana"]
     climate_sensors = config.get("climate_sensors", [])
 
-    status_y = 0
-    status_height = 4
+    panels = []
 
-    # Current levels for every plant at a glance, under the status bar.
-    current_moisture_y = status_y + status_height
-    current_moisture_height = 8
-
-    # One full-width single-trace moisture panel per plant, in sensor order.
-    per_plant_start_y = current_moisture_y + current_moisture_height
-    per_plant_height = 8
-    per_plant_panels = [
-        create_single_plant_moisture_panel(
-            sensor,
-            panel_id=101 + index,
-            y_pos=per_plant_start_y + index * per_plant_height,
-            height=per_plant_height,
-            grafana_config=grafana_config
-        )
+    # Hero grid: slot 0 answers "does anything need water?", then one card
+    # per plant in config order.
+    tiles, y = tile_grid(1 + len(sensors), 0, 4)
+    panels.append(create_needs_water_panel(sensors, grafana_config, tiles[0]))
+    panels += [
+        create_plant_card_panel(sensor, 201 + index, tiles[index + 1], grafana_config)
         for index, sensor in enumerate(sensors)
     ]
 
-    # Ambient climate sits below the plant traces.
-    climate_stats_y = per_plant_start_y + len(sensors) * per_plant_height
-    temperature_trend_y = climate_stats_y + 6
-    humidity_trend_y = temperature_trend_y + 10
+    # Status strip.
+    status_height = 3
+    panels += [
+        create_system_status_panel(
+            sensors, climate_sensors, grafana_config, y,
+            grid_pos={"x": 0, "y": y, "w": 8, "h": status_height}),
+        create_rpi_uptime_panel(
+            grafana_config, y,
+            grid_pos={"x": 8, "y": y, "w": 8, "h": status_height}),
+        create_last_updated_panel(
+            grafana_config, y,
+            grid_pos={"x": 16, "y": y, "w": 8, "h": status_height}),
+    ]
+    y += status_height
+
+    # Moisture section: bar gauge, then one chart per plant in two columns.
+    panels.append(create_row_panel("Moisture by plant", 900, y))
+    y += 1
+    bar_height = max(6, len(sensors))
+    panels.append(create_current_moisture_panel(
+        sensors,
+        grafana_config,
+        y,
+        device_filter=all_sensors_filter(sensors),
+        grid_pos={"x": 0, "y": y, "w": 24, "h": bar_height}
+    ))
+    y += bar_height
+    chart_cells, y = two_column_grid(len(sensors), y, 7)
+    panels += [
+        create_single_plant_moisture_panel(sensor, 101 + index, chart_cells[index], grafana_config)
+        for index, sensor in enumerate(sensors)
+    ]
+
+    # Ambient climate section.
+    panels.append(create_row_panel("Ambient climate", 901, y))
+    y += 1
+    climate_stat_height = 4
+    panels += [
+        create_temperature_stat_panel(
+            climate_sensors, grafana_config, y,
+            grid_pos={"x": 0, "y": y, "w": 12, "h": climate_stat_height}),
+        create_humidity_stat_panel(
+            climate_sensors, grafana_config, y,
+            grid_pos={"x": 12, "y": y, "w": 12, "h": climate_stat_height}),
+    ]
+    y += climate_stat_height
+    climate_trend_height = 8
+    panels += [
+        create_temperature_trends_panel(
+            climate_sensors, grafana_config, y,
+            grid_pos={"x": 0, "y": y, "w": 12, "h": climate_trend_height}),
+        create_humidity_trends_panel(
+            climate_sensors, grafana_config, y,
+            grid_pos={"x": 12, "y": y, "w": 12, "h": climate_trend_height}),
+    ]
+
+    # Grafana stacks panels full-width in (y, x) order on narrow screens, so
+    # the array order is the phone reading order.
+    panels.sort(key=lambda p: (p["gridPos"]["y"], p["gridPos"]["x"]))
 
     return {
         "id": None,
@@ -153,26 +458,11 @@ def create_dashboard(config):
         "fiscalYearStartMonth": 0,
         "liveNow": False,
         "schemaVersion": 38,
-        "version": 6,
+        "version": 7,
         "templating": {
             "list": []
         },
-        "panels": [
-            create_system_status_panel(sensors, climate_sensors, grafana_config, status_y),
-            create_rpi_uptime_panel(grafana_config, status_y),
-            create_last_updated_panel(grafana_config, status_y),
-            create_current_moisture_panel(
-                sensors,
-                grafana_config,
-                current_moisture_y,
-                device_filter=all_sensors_filter(sensors)
-            ),
-            *per_plant_panels,
-            create_temperature_stat_panel(climate_sensors, grafana_config, climate_stats_y),
-            create_humidity_stat_panel(climate_sensors, grafana_config, climate_stats_y),
-            create_temperature_trends_panel(climate_sensors, grafana_config, temperature_trend_y),
-            create_humidity_trends_panel(climate_sensors, grafana_config, humidity_trend_y)
-        ]
+        "panels": panels
     }
 
 
@@ -328,7 +618,7 @@ array.from(rows: data)'''
     }
 
 
-def create_system_status_panel(sensors, climate_sensors, grafana_config, y_pos):
+def create_system_status_panel(sensors, climate_sensors, grafana_config, y_pos, grid_pos=None):
     """Create the System Status stat panel.
 
     Counts all sensors defined in sensors-config.json (soil + climate) by
@@ -341,7 +631,7 @@ def create_system_status_panel(sensors, climate_sensors, grafana_config, y_pos):
         "id": 1,
         "type": "stat",
         "title": "System Status",
-        "gridPos": {"x": 0, "y": y_pos, "w": 8, "h": 4},
+        "gridPos": grid_pos or {"x": 0, "y": y_pos, "w": 8, "h": 4},
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -379,13 +669,13 @@ def create_system_status_panel(sensors, climate_sensors, grafana_config, y_pos):
     }
 
 
-def create_rpi_uptime_panel(grafana_config, y_pos):
+def create_rpi_uptime_panel(grafana_config, y_pos, grid_pos=None):
     """Create the Raspberry Pi Uptime stat panel."""
     return {
         "id": 998,
         "type": "stat",
         "title": "🖥️ Raspberry Pi Uptime",
-        "gridPos": {"x": 8, "y": y_pos, "w": 8, "h": 4},
+        "gridPos": grid_pos or {"x": 8, "y": y_pos, "w": 8, "h": 4},
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -424,13 +714,13 @@ def create_rpi_uptime_panel(grafana_config, y_pos):
     }
 
 
-def create_last_updated_panel(grafana_config, y_pos):
+def create_last_updated_panel(grafana_config, y_pos, grid_pos=None):
     """Create the Last Updated stat panel."""
     return {
         "id": 999,
         "type": "stat",
         "title": "Last Updated",
-        "gridPos": {"x": 16, "y": y_pos, "w": 8, "h": 4},
+        "gridPos": grid_pos or {"x": 16, "y": y_pos, "w": 8, "h": 4},
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -476,18 +766,19 @@ def all_sensors_filter(sensors):
 
 
 def create_current_moisture_panel(sensors, grafana_config, y_pos,
-                                  device_filter="^${sensor}$"):
+                                  device_filter="^${sensor}$", grid_pos=None):
     """Create the Current Moisture Levels bar gauge panel.
 
     device_filter is the Flux regex the panel matches device_id against. It
     defaults to the Sensor dropdown; callers without that variable pass
-    all_sensors_filter(sensors).
+    all_sensors_filter(sensors). grid_pos overrides the default full-width
+    8-high placement at y_pos.
     """
     return {
         "id": 2,
         "type": "bargauge",
         "title": "Current Moisture Levels",
-        "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": 8},
+        "gridPos": grid_pos or {"x": 0, "y": y_pos, "w": 24, "h": 8},
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -593,20 +884,21 @@ def create_moisture_trends_panel(sensors, grafana_config, y_pos):
     }
 
 
-def create_single_plant_moisture_panel(sensor, panel_id, y_pos, height, grafana_config):
+def create_single_plant_moisture_panel(sensor, panel_id, grid_pos, grafana_config):
     """Create a single-trace moisture time series panel for one plant.
 
     Unlike the overlay "Moisture Trends" panel, this always shows exactly one
-    plant (independent of the dropdown selection), full width, so a single
-    trace is easy to read. The plant's fancy name is used for the panel title
-    and the series display name / legend / tooltip.
+    plant, so a single trace is easy to read. The plant's fancy name is used
+    for the panel title and the series display name / legend / tooltip. The
+    line keeps the plant's identity color; the area below the plant's
+    thresholds.low is shaded red as a "dry zone".
     """
     plant_name = sensor["plant"]
     return {
         "id": panel_id,
         "type": "timeseries",
         "title": plant_name,
-        "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": height},
+        "gridPos": grid_pos,
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -640,7 +932,8 @@ def create_single_plant_moisture_panel(sensor, panel_id, y_pos, height, grafana_
                     "pointSize": 5,
                     "stacking": {"mode": "none", "group": "A"},
                     "axisPlacement": "auto",
-                    "axisLabel": "Moisture %",
+                    "axisLabel": "",
+                    "thresholdsStyle": {"mode": "area"},
                     "scaleDistribution": {"type": "linear"}
                 },
                 "unit": "percent",
@@ -648,7 +941,10 @@ def create_single_plant_moisture_panel(sensor, panel_id, y_pos, height, grafana_
                 "max": 100,
                 "thresholds": {
                     "mode": "absolute",
-                    "steps": [{"color": "transparent", "value": None}]
+                    "steps": [
+                        {"color": STATUS_COLORS[0], "value": None},
+                        {"color": "transparent", "value": sensor["thresholds"]["low"]}
+                    ]
                 },
                 "color": {"mode": "fixed", "fixedColor": sensor["color"]}
             },
@@ -731,14 +1027,14 @@ def _climate_measurement(grafana_config):
     return grafana_config.get("climate_measurement", "climate_reading")
 
 
-def create_temperature_stat_panel(climate_sensors, grafana_config, y_pos):
+def create_temperature_stat_panel(climate_sensors, grafana_config, y_pos, grid_pos=None):
     """Current ambient temperature as a single number with °F unit."""
     measurement = _climate_measurement(grafana_config)
     return {
         "id": 20,
         "type": "stat",
         "title": "Ambient Temperature",
-        "gridPos": {"x": 0, "y": y_pos, "w": 12, "h": 6},
+        "gridPos": grid_pos or {"x": 0, "y": y_pos, "w": 12, "h": 6},
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -752,7 +1048,7 @@ def create_temperature_stat_panel(climate_sensors, grafana_config, y_pos):
         "options": {
             "graphMode": "none",
             "colorMode": "value",
-            "textMode": "value",
+            "textMode": "value_and_name",
             "justifyMode": "auto",
             "reduceOptions": {
                 "values": False,
@@ -779,14 +1075,14 @@ def create_temperature_stat_panel(climate_sensors, grafana_config, y_pos):
     }
 
 
-def create_humidity_stat_panel(climate_sensors, grafana_config, y_pos):
+def create_humidity_stat_panel(climate_sensors, grafana_config, y_pos, grid_pos=None):
     """Current ambient humidity as a single number with % unit."""
     measurement = _climate_measurement(grafana_config)
     return {
         "id": 21,
         "type": "stat",
         "title": "Ambient Humidity",
-        "gridPos": {"x": 12, "y": y_pos, "w": 12, "h": 6},
+        "gridPos": grid_pos or {"x": 12, "y": y_pos, "w": 12, "h": 6},
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -800,7 +1096,7 @@ def create_humidity_stat_panel(climate_sensors, grafana_config, y_pos):
         "options": {
             "graphMode": "none",
             "colorMode": "value",
-            "textMode": "value",
+            "textMode": "value_and_name",
             "justifyMode": "auto",
             "reduceOptions": {
                 "values": False,
@@ -827,14 +1123,14 @@ def create_humidity_stat_panel(climate_sensors, grafana_config, y_pos):
     }
 
 
-def create_temperature_trends_panel(climate_sensors, grafana_config, y_pos):
+def create_temperature_trends_panel(climate_sensors, grafana_config, y_pos, grid_pos=None):
     """Ambient temperature (°F) time series."""
     measurement = _climate_measurement(grafana_config)
     return {
         "id": 22,
         "type": "timeseries",
         "title": "Ambient Temperature Trend (°F)",
-        "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": 10},
+        "gridPos": grid_pos or {"x": 0, "y": y_pos, "w": 24, "h": 10},
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -867,7 +1163,7 @@ def create_temperature_trends_panel(climate_sensors, grafana_config, y_pos):
                     "pointSize": 5,
                     "stacking": {"mode": "none", "group": "A"},
                     "axisPlacement": "auto",
-                    "axisLabel": "Temperature °F",
+                    "axisLabel": "",
                     "scaleDistribution": {"type": "linear"}
                 },
                 "unit": "fahrenheit",
@@ -882,14 +1178,14 @@ def create_temperature_trends_panel(climate_sensors, grafana_config, y_pos):
     }
 
 
-def create_humidity_trends_panel(climate_sensors, grafana_config, y_pos):
+def create_humidity_trends_panel(climate_sensors, grafana_config, y_pos, grid_pos=None):
     """Ambient humidity (%) time series."""
     measurement = _climate_measurement(grafana_config)
     return {
         "id": 23,
         "type": "timeseries",
         "title": "Ambient Humidity Trend (%)",
-        "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": 10},
+        "gridPos": grid_pos or {"x": 0, "y": y_pos, "w": 24, "h": 10},
         "datasource": {
             "type": "influxdb",
             "uid": grafana_config["influxdb_datasource_uid"]
@@ -922,7 +1218,7 @@ def create_humidity_trends_panel(climate_sensors, grafana_config, y_pos):
                     "pointSize": 5,
                     "stacking": {"mode": "none", "group": "A"},
                     "axisPlacement": "auto",
-                    "axisLabel": "Humidity %",
+                    "axisLabel": "",
                     "scaleDistribution": {"type": "linear"}
                 },
                 "unit": "humidity",

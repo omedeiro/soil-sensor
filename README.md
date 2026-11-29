@@ -105,7 +105,7 @@ soil-sensor/
 │       ├── reading_queue.h/.cpp  # Offline queue (max 20 readings)
 │       └── web_server.h/.cpp     # Local HTTP server (optional)
 ├── grafana-dashboards/
-│   ├── soil-moisture-main.json   # Main overview, one trace per plant (auto-generated, don't edit)
+│   ├── soil-moisture-main.json   # Main overview, status card + trace per plant (auto-generated, don't edit)
 │   ├── sensor-explorer.json      # Sensor dropdown + dependent panels (auto-generated, don't edit)
 │   ├── sensor-details.json       # Individual sensor deep-dive
 │   ├── watering-history.json     # Watering event detection & visualization

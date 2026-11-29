@@ -19,17 +19,24 @@ All dashboards feature:
 ### 1. 🌱 Soil Moisture Main (`soil-moisture-main.json`)
 **Tags:** `overview`, `sensors`
 
-**Purpose:** Main overview dashboard — one full-width moisture trace per plant, with no dropdown to set first.
+**Purpose:** Main overview dashboard — answers "which plant needs water?" at the top, then one moisture trace per plant, with no dropdown to set first.
 
 **No template variables.** The Sensor dropdown and every panel that filtered on
 it now live on [Sensor Explorer](#2--sensor-explorer-sensor-explorerjson).
 
-**Key Panels:**
-- **System status** — Percentage of configured sensors reporting
-- **Raspberry Pi Uptime** — Server uptime in top status bar (v2.3.0)
-- **Last updated** — Relative time since most recent reading
-- **Per-plant moisture traces** (7) — One full-width single-trace time series per plant, in `sensors-config.json` order, each in that plant's color
-- **Ambient Temperature & Humidity** — DHT22 climate sensor stat panels (°F / %) plus trend plots (v2.10.0)
+**Key Panels** (top to bottom, which is also the order a phone stacks them in):
+- **💧 Needs Water** — Number of plants whose latest reading is below their `thresholds.low`; shows "All good" on green when none are. Looks back 7 days, like the cards, so it always equals the number of red cards
+- **Plant cards** (7) — One stat tile per plant, in `sensors-config.json` order: current moisture with a sparkline, colored red / yellow / green from that plant's `thresholds.low` / `thresholds.medium`, plus the time since its last reading (yellow after 15 min, red after 1 h). A silent sensor keeps its last value instead of disappearing (for 7 days; the reading age for 30). Cards use a fixed 7-day window, not the time picker, so they show the current state even when the charts are zoomed to a past range
+- **System Status** — Number of configured sensors (soil + climate) with a heartbeat in the last 10 minutes
+- **Raspberry Pi Uptime** — Server uptime (v2.3.0)
+- **Last Updated** — Relative time since most recent reading
+- **Row "Moisture by plant"**
+  - **Current Moisture Levels** — Bar gauge, one bar per plant in that plant's color steps
+  - **Per-plant moisture traces** (7) — One single-trace time series per plant in two columns, in `sensors-config.json` order, each in that plant's color, with the zone below `thresholds.low` shaded red
+- **Row "Ambient climate"**
+  - **Ambient Temperature & Humidity** — DHT22 climate sensor stat panels (°F / %, labelled per room) with the two trend plots side by side below (v2.10.0)
+
+The grid is computed from the number of sensors: adding one to `sensors-config.json` adds its card, bar and trace and re-flows the rows. Both section rows can be collapsed by clicking their header.
 
 **Use case:** Daily monitoring, quick health check, reading an individual plant's moisture curve without deselecting the others.
 
@@ -398,7 +405,7 @@ Each dashboard has 2 functional tags for easy filtering (Sensor Explorer adds a 
 
 | Dashboard | Tag 1 | Tag 2 | Description |
 |-----------|-------|-------|-------------|
-| Soil Moisture Main | overview | sensors | One moisture trace per plant, no dropdown |
+| Soil Moisture Main | overview | sensors | Needs-water tile, a status card and a moisture trace per plant, no dropdown |
 | Sensor Explorer | overview | sensors | Sensor dropdown and the panels that filter on it (also tagged `explorer`) |
 | Sensor Details | sensors | diagnostics | Individual sensor deep-dive |
 | System Health | diagnostics | system | ESP8266 diagnostics and events |
