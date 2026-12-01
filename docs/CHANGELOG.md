@@ -42,6 +42,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+#### "Too Many Datapoints" on Long Time Ranges
+- **`scripts/generate-dashboard.py`** (→ `soil-moisture-main.json`, `sensor-explorer.json`) — every trend query aggregated with a hard-coded `aggregateWindow(every: 5m)`, so any range past ~36 days returned more than Grafana's cap of 10× the panel width and was cut off with "A query returned too many datapoints and the results have been truncated" (keeping only the *oldest* slice). They now use `every: v.windowPeriod`, which Grafana derives from the time range and panel width, with a panel min interval of `5m` so short ranges still show every reading. A one-year view returns ~600 points per series
+- **`rpi-health.json`** — CPU, memory/disk and temperature history: same fix (`every: 1m` → `v.windowPeriod`, min interval `1m`; these truncated after ~3.6 days on a half-width panel). "Data Ingestion Rate" counts per `v.windowPeriod` and scales the result back to readings per hour, min interval `1h`
+- **`watering-history.json`** — "Moisture Trend with Watering Markers" trend query and the "Watering Events Timeline" final `aggregateWindow` use `v.windowPeriod` (min interval `5m` / `30m`). The watering-detection queries keep their fixed 5-minute interpolation, which the detection thresholds depend on
+- **`scripts/check-grafana-panels.py`** — substitutes `v.windowPeriod` (it queries InfluxDB directly, where Grafana's `v` record does not exist), so the live panel checker does not report these panels as query errors
+- **`scripts/upload-dashboard-to-pi.sh`** — still pointed at the Pi's old address (`192.168.99.134`) and could not reach it. It now defaults to `10.128.198.28` and accepts `PI_HOST=<ip>` for when the DHCP lease changes
+
 #### Dashboard Panels That Could Never Return Data
 - **`rpi-health.json` "Memory & Disk Usage History"** and **`system-health.json` "Raspberry Pi System Metrics"** — queried `_field == "memory_percent"`, but `system-metrics-collector.sh` writes `ram_percent`. Both now query `ram_percent`; the rpi-health field override matcher moved from `.*memory.*` to `.*ram.*` so the series is still labelled "Memory %"
 - **`alerts-overview.json` "Active Critical Issues"** and **`sensor-details.json` "Diagnostic Events"** — filtered `sensor_diagnostics` on `_field == "severity" / "message" / "detail" / "event_type"`. None of those are fields: the firmware writes `event_reason`, `event_count`, `free_heap`, `rssi`, `queue_size`, and `event_type` is a *tag*. Both panels now read `event_reason` as the message and derive `severity` from the `event_type` tag, matching the classification already used by "Diagnostic Events: Critical vs Info"
