@@ -23,6 +23,17 @@ import json
 import sys
 from pathlib import Path
 
+# Every trend query aggregates with `every: v.windowPeriod`, which Grafana
+# derives from the dashboard time range and the panel's pixel width, so a
+# 6-hour view and a 1-year view both return roughly one point per pixel.
+# A hard-coded `every: 5m` returns ~105k points per series for a year and
+# Grafana truncates the result at 10x the panel width ("A query returned too
+# many datapoints...").
+#
+# This is the panel's "Min interval": the floor for v.windowPeriod. Sensors
+# post every 5 minutes, so a finer window would only produce empty buckets.
+TREND_MIN_INTERVAL = "5m"
+
 
 def load_config():
     """Load the centralized sensor configuration."""
@@ -536,6 +547,7 @@ def create_moisture_trends_panel(sensors, grafana_config, y_pos):
     return {
         "id": 3,
         "type": "timeseries",
+        "interval": TREND_MIN_INTERVAL,
         "title": "Moisture Trends",
         "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": 10},
         "datasource": {
@@ -544,7 +556,7 @@ def create_moisture_trends_panel(sensors, grafana_config, y_pos):
         },
         "targets": [
             {
-                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{grafana_config["measurement"]}")\n  |> filter(fn: (r) => r._field == "moisture")\n  |> filter(fn: (r) => r.location != "backyard")\n  |> filter(fn: (r) => r.device_id =~ /^${{sensor}}$/)\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)',
+                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{grafana_config["measurement"]}")\n  |> filter(fn: (r) => r._field == "moisture")\n  |> filter(fn: (r) => r.location != "backyard")\n  |> filter(fn: (r) => r.device_id =~ /^${{sensor}}$/)\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)',
                 "refId": "A"
             }
         ],
@@ -605,6 +617,7 @@ def create_single_plant_moisture_panel(sensor, panel_id, y_pos, height, grafana_
     return {
         "id": panel_id,
         "type": "timeseries",
+        "interval": TREND_MIN_INTERVAL,
         "title": plant_name,
         "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": height},
         "datasource": {
@@ -613,7 +626,7 @@ def create_single_plant_moisture_panel(sensor, panel_id, y_pos, height, grafana_
         },
         "targets": [
             {
-                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{grafana_config["measurement"]}")\n  |> filter(fn: (r) => r._field == "moisture")\n  |> filter(fn: (r) => r.device_id == "{sensor["id"]}")\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)',
+                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{grafana_config["measurement"]}")\n  |> filter(fn: (r) => r._field == "moisture")\n  |> filter(fn: (r) => r.device_id == "{sensor["id"]}")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)',
                 "refId": "A"
             }
         ],
@@ -662,6 +675,7 @@ def create_raw_adc_panel(sensors, grafana_config, y_pos):
     return {
         "id": 5,
         "type": "timeseries",
+        "interval": TREND_MIN_INTERVAL,
         "title": "Raw ADC Values",
         "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": 10},
         "datasource": {
@@ -670,7 +684,7 @@ def create_raw_adc_panel(sensors, grafana_config, y_pos):
         },
         "targets": [
             {
-                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{grafana_config["measurement"]}")\n  |> filter(fn: (r) => r._field == "raw_adc")\n  |> filter(fn: (r) => r.location != "backyard")\n  |> filter(fn: (r) => r.device_id =~ /^${{sensor}}$/)\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)',
+                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{grafana_config["measurement"]}")\n  |> filter(fn: (r) => r._field == "raw_adc")\n  |> filter(fn: (r) => r.location != "backyard")\n  |> filter(fn: (r) => r.device_id =~ /^${{sensor}}$/)\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)',
                 "refId": "A"
             }
         ],
@@ -833,6 +847,7 @@ def create_temperature_trends_panel(climate_sensors, grafana_config, y_pos):
     return {
         "id": 22,
         "type": "timeseries",
+        "interval": TREND_MIN_INTERVAL,
         "title": "Ambient Temperature Trend (°F)",
         "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": 10},
         "datasource": {
@@ -841,7 +856,7 @@ def create_temperature_trends_panel(climate_sensors, grafana_config, y_pos):
         },
         "targets": [
             {
-                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{measurement}")\n  |> filter(fn: (r) => r._field == "temperature_f")\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)',
+                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{measurement}")\n  |> filter(fn: (r) => r._field == "temperature_f")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)',
                 "refId": "A"
             }
         ],
@@ -888,6 +903,7 @@ def create_humidity_trends_panel(climate_sensors, grafana_config, y_pos):
     return {
         "id": 23,
         "type": "timeseries",
+        "interval": TREND_MIN_INTERVAL,
         "title": "Ambient Humidity Trend (%)",
         "gridPos": {"x": 0, "y": y_pos, "w": 24, "h": 10},
         "datasource": {
@@ -896,7 +912,7 @@ def create_humidity_trends_panel(climate_sensors, grafana_config, y_pos):
         },
         "targets": [
             {
-                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{measurement}")\n  |> filter(fn: (r) => r._field == "humidity")\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)',
+                "query": f'from(bucket: "{grafana_config["bucket"]}")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == "{measurement}")\n  |> filter(fn: (r) => r._field == "humidity")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)',
                 "refId": "A"
             }
         ],

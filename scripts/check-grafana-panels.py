@@ -289,6 +289,10 @@ class GrafanaPanelChecker:
         
         query = query.replace('v.timeRangeStart', start_time.strftime('%Y-%m-%dT%H:%M:%SZ'))
         query = query.replace('v.timeRangeStop', now.strftime('%Y-%m-%dT%H:%M:%SZ'))
+        # Grafana derives v.windowPeriod from the time range and panel width.
+        # This script talks to InfluxDB directly, where `v` is undefined, so
+        # use what Grafana would pick for 7 days on a ~1000px panel.
+        query = query.replace('v.windowPeriod', '10m')
         query = query.replace('${__from}', str(int(start_time.timestamp() * 1000)))
         query = query.replace('${__to}', str(int(now.timestamp() * 1000)))
         

@@ -84,6 +84,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 12. **Committing secrets:** Slack webhook / InfluxDB tokens live only on the Pi under `/mnt/sensor-data/config/` (chmod 600), never in git. Systemd units must read them via `EnvironmentFile=`, never `Environment="INFLUX_TOKEN=..."`
 13. **Alert state in /tmp:** rate-limit and alert-state files belong on `/mnt/sensor-data` — a reboot must not reset a 24h suppression window
 14. **Querying a field nothing writes:** a dashboard query filtering on an unknown `_field` (or on a *tag* such as `event_type` via `_field ==`) renders "No Data" forever. `influx-schema.json` is the contract; `./scripts/check-no-data-panels.py` enforces it in CI. When firmware starts writing a new field, add it to `influx-schema.json` in the same commit
+15. **Hard-coded `aggregateWindow` on a time-picker panel:** a query over `v.timeRangeStart`/`v.timeRangeStop` with a fixed `every: 5m` returns more points than Grafana will draw once the range is long enough, and the panel is truncated with "A query returned too many datapoints". Use `every: v.windowPeriod` and set the panel's min interval (`"interval": "5m"`) to the sensor's sample rate. Fixed windows are fine only on queries with a fixed `range(start: -6h)`
 
 ## System Information
 
