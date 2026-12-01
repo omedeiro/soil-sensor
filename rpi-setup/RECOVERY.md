@@ -93,7 +93,7 @@ Use this recovery guide when:
 
 1. **SSH into Pi:**
    ```bash
-   ssh omedeiro@192.168.99.134  # Replace with your Pi's IP
+   ssh omedeiro@10.128.198.28  # Replace with your Pi's IP
    ```
 
 2. **Check for corrupted config files:**
@@ -171,7 +171,7 @@ Use this recovery guide when:
    
    # Logout and login for group changes
    exit
-   ssh omedeiro@192.168.99.134
+   ssh omedeiro@10.128.198.28
    
    # Verify Docker
    docker --version
@@ -217,7 +217,7 @@ Use this recovery guide when:
    ```
 
 4. **Access InfluxDB UI:**
-   - Open browser: `http://192.168.99.134:8086`
+   - Open browser: `http://10.128.198.28:8086`
    - Login: admin / soilsensor2024
    - Create tokens:
      - **Write token** for ESP8266 sensors (write access to sensor-readings bucket)
@@ -262,7 +262,7 @@ Use this recovery guide when:
    ```
 
 4. **Access Grafana UI:**
-   - Open browser: `http://192.168.99.134:3000`
+   - Open browser: `http://10.128.198.28:3000`
    - Login: admin / admin (change password on first login)
    - Anonymous viewing is enabled (no login required for dashboards)
 

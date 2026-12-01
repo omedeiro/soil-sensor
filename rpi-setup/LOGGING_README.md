@@ -63,7 +63,7 @@ The enhanced logging system tracks:
 cd /Users/owenmedeiros/soil-sensor/rpi-setup
 
 # Copy files to Raspberry Pi
-scp -r scripts systemd logrotate.d install-logging.sh omedeiro@192.168.99.134:~/rpi-setup/
+scp -r scripts systemd logrotate.d install-logging.sh omedeiro@10.128.198.28:~/rpi-setup/
 ```
 
 ### On the Raspberry Pi:
@@ -86,27 +86,27 @@ The installer will:
 
 ### Check startup history:
 ```bash
-ssh omedeiro@192.168.99.134 "cat /mnt/sensor-data/logs/startup_history.log"
+ssh omedeiro@10.128.198.28 "cat /mnt/sensor-data/logs/startup_history.log"
 ```
 
 ### Monitor health checks in real-time:
 ```bash
-ssh omedeiro@192.168.99.134 "tail -f /mnt/sensor-data/logs/health-monitor.log"
+ssh omedeiro@10.128.198.28 "tail -f /mnt/sensor-data/logs/health-monitor.log"
 ```
 
 ### View Grafana failures:
 ```bash
-ssh omedeiro@192.168.99.134 "cat /mnt/sensor-data/logs/grafana_failures.log"
+ssh omedeiro@10.128.198.28 "cat /mnt/sensor-data/logs/grafana_failures.log"
 ```
 
 ### Check reboot reasons:
 ```bash
-ssh omedeiro@192.168.99.134 "cat /mnt/sensor-data/logs/reboot_reasons.log"
+ssh omedeiro@10.128.198.28 "cat /mnt/sensor-data/logs/reboot_reasons.log"
 ```
 
 ### View last boot event:
 ```bash
-ssh omedeiro@192.168.99.134 "tail -30 /mnt/sensor-data/logs/startup_history.log"
+ssh omedeiro@10.128.198.28 "tail -30 /mnt/sensor-data/logs/startup_history.log"
 ```
 
 ## Understanding Startup Log Entries
@@ -144,28 +144,28 @@ Service Status:
 
 ### Health monitor not running:
 ```bash
-ssh omedeiro@192.168.99.134 "sudo systemctl status sensor-health-monitor"
-ssh omedeiro@192.168.99.134 "sudo systemctl restart sensor-health-monitor"
+ssh omedeiro@10.128.198.28 "sudo systemctl status sensor-health-monitor"
+ssh omedeiro@10.128.198.28 "sudo systemctl restart sensor-health-monitor"
 ```
 
 ### Check if startup logger ran:
 ```bash
-ssh omedeiro@192.168.99.134 "sudo journalctl -u startup-logger -n 50"
+ssh omedeiro@10.128.198.28 "sudo journalctl -u startup-logger -n 50"
 ```
 
 ### Manually run startup logger:
 ```bash
-ssh omedeiro@192.168.99.134 "sudo /usr/local/bin/startup-logger.sh"
+ssh omedeiro@10.128.198.28 "sudo /usr/local/bin/startup-logger.sh"
 ```
 
 ### Check log rotation status:
 ```bash
-ssh omedeiro@192.168.99.134 "sudo logrotate -d /etc/logrotate.d/soil-sensor"
+ssh omedeiro@10.128.198.28 "sudo logrotate -d /etc/logrotate.d/soil-sensor"
 ```
 
 ### Large log file emergency rotation:
 ```bash
-ssh omedeiro@192.168.99.134 "sudo logrotate -f /etc/logrotate.d/soil-sensor"
+ssh omedeiro@10.128.198.28 "sudo logrotate -f /etc/logrotate.d/soil-sensor"
 ```
 
 ## Configuration

@@ -1,16 +1,16 @@
 ---
 name: pi-access
-description: Connect to and operate the soil-sensor Raspberry Pi (omedeiro@192.168.99.134) over SSH. Covers the actual deployment topology — InfluxDB in Docker, user-level vs system systemd units, where secrets live — and the constraints that trip up automation (sudo needs a password, no influx CLI, omedeiro not in the docker group). Use when running commands on the Pi, checking service state, rotating InfluxDB tokens, or when a repo systemd unit does not match what is actually running.
+description: Connect to and operate the soil-sensor Raspberry Pi (omedeiro@10.128.198.28) over SSH. Covers the actual deployment topology — InfluxDB in Docker, user-level vs system systemd units, where secrets live — and the constraints that trip up automation (sudo needs a password, no influx CLI, omedeiro not in the docker group). Use when running commands on the Pi, checking service state, rotating InfluxDB tokens, or when a repo systemd unit does not match what is actually running.
 ---
 
 # Raspberry Pi Access
 
-`omedeiro@192.168.99.134` — SSH key auth is configured (`~/.ssh/id_ed25519`), host is in
+`omedeiro@10.128.198.28` — SSH key auth is configured (`~/.ssh/id_ed25519`), host is in
 `known_hosts`. Always use `BatchMode=yes` so a missing key fails fast instead of hanging on
 a password prompt:
 
 ```bash
-ssh -o BatchMode=yes -o ConnectTimeout=8 omedeiro@192.168.99.134 'hostname'
+ssh -o BatchMode=yes -o ConnectTimeout=8 omedeiro@10.128.198.28 'hostname'
 ```
 
 ## Deployment topology — verify, do not assume
@@ -20,7 +20,7 @@ As of 2026-08-23 none of them were installed in `/etc/systemd/system`. Check bef
 repo unit is what is running:
 
 ```bash
-ssh -o BatchMode=yes omedeiro@192.168.99.134 'systemctl list-unit-files | grep -E "metrics|panel-health|sensor-health|soil"; echo ---; systemctl --user list-unit-files | grep -E "metrics|soil"'
+ssh -o BatchMode=yes omedeiro@10.128.198.28 'systemctl list-unit-files | grep -E "metrics|panel-health|sensor-health|soil"; echo ---; systemctl --user list-unit-files | grep -E "metrics|soil"'
 ```
 
 | Thing | Reality on the Pi |

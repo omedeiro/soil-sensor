@@ -5,7 +5,7 @@ description: Diagnose and fix Grafana problems for the soil sensor project — d
 
 # Grafana Troubleshooting
 
-Raspberry Pi: `omedeiro@192.168.99.134`. Grafana local `:3000`, public
+Raspberry Pi: `omedeiro@10.128.198.28`. Grafana local `:3000`, public
 `https://soil.owenmedeiros.com`. InfluxDB runs in Docker at `172.17.0.2:8086`
 (not localhost from Grafana's perspective).
 
@@ -17,39 +17,39 @@ Raspberry Pi: `omedeiro@192.168.99.134`. Grafana local `:3000`, public
    ```
 2. **Check Cloudflare Tunnel status:**
    ```bash
-   ssh omedeiro@192.168.99.134 "sudo systemctl status cloudflared"
-   ssh omedeiro@192.168.99.134 "cloudflared tunnel list"
+   ssh omedeiro@10.128.198.28 "sudo systemctl status cloudflared"
+   ssh omedeiro@10.128.198.28 "cloudflared tunnel list"
    ```
 3. **Check Grafana service status:**
    ```bash
-   ssh omedeiro@192.168.99.134 "systemctl status grafana-server"
+   ssh omedeiro@10.128.198.28 "systemctl status grafana-server"
    ```
 4. **Check if services are running:**
    ```bash
-   ssh omedeiro@192.168.99.134 "systemctl is-active grafana-server influxdb cloudflared"
+   ssh omedeiro@10.128.198.28 "systemctl is-active grafana-server influxdb cloudflared"
    ```
 5. **Restart services if down:**
    ```bash
-   ssh omedeiro@192.168.99.134 "sudo systemctl restart grafana-server"
-   ssh omedeiro@192.168.99.134 "sudo systemctl restart cloudflared"
+   ssh omedeiro@10.128.198.28 "sudo systemctl restart grafana-server"
+   ssh omedeiro@10.128.198.28 "sudo systemctl restart cloudflared"
    ```
 6. **Check for USB mount issues:**
    ```bash
-   ssh omedeiro@192.168.99.134 "df -h | grep sensor-data"
-   ssh omedeiro@192.168.99.134 "journalctl -u mnt-sensor\\x2ddata.mount --no-pager"
+   ssh omedeiro@10.128.198.28 "df -h | grep sensor-data"
+   ssh omedeiro@10.128.198.28 "journalctl -u mnt-sensor\\x2ddata.mount --no-pager"
    ```
 7. **Verify data is still being collected** (ESP8266 writes to InfluxDB even if Grafana is down):
    ```bash
    curl http://192.168.99.70/api/latest          # ESP8266 status
-   curl http://192.168.99.134:8086/health         # InfluxDB health
+   curl http://10.128.198.28:8086/health         # InfluxDB health
    ```
 8. **Check system logs for boot/failure reasons:**
    ```bash
-   ssh omedeiro@192.168.99.134 "cat /mnt/sensor-data/logs/startup_history.log"
-   ssh omedeiro@192.168.99.134 "cat /mnt/sensor-data/logs/grafana_failures.log"
-   ssh omedeiro@192.168.99.134 "cat /mnt/sensor-data/logs/reboot_reasons.log"
-   ssh omedeiro@192.168.99.134 "tail -f /mnt/sensor-data/logs/health-monitor.log"
-   ssh omedeiro@192.168.99.134 "sudo journalctl -u cloudflared -f"
+   ssh omedeiro@10.128.198.28 "cat /mnt/sensor-data/logs/startup_history.log"
+   ssh omedeiro@10.128.198.28 "cat /mnt/sensor-data/logs/grafana_failures.log"
+   ssh omedeiro@10.128.198.28 "cat /mnt/sensor-data/logs/reboot_reasons.log"
+   ssh omedeiro@10.128.198.28 "tail -f /mnt/sensor-data/logs/health-monitor.log"
+   ssh omedeiro@10.128.198.28 "sudo journalctl -u cloudflared -f"
    ```
 
 **Common Grafana failure causes:**
@@ -59,10 +59,10 @@ Raspberry Pi: `omedeiro@192.168.99.134`. Grafana local `:3000`, public
 - **Data directory corruption:** Grafana database files in `/mnt/sensor-data/grafana/data`
 
 **Recovery steps after improper shutdown:**
-1. `ssh omedeiro@192.168.99.134 "tail -50 /mnt/sensor-data/logs/startup_history.log"`
-2. `ssh omedeiro@192.168.99.134 "sudo journalctl -b | grep -E '(fsck|Dirty|corrupt)'"`
-3. `ssh omedeiro@192.168.99.134 "mount | grep sensor-data"`
-4. `ssh omedeiro@192.168.99.134 "sudo journalctl -u grafana-server --no-pager"`
+1. `ssh omedeiro@10.128.198.28 "tail -50 /mnt/sensor-data/logs/startup_history.log"`
+2. `ssh omedeiro@10.128.198.28 "sudo journalctl -b | grep -E '(fsck|Dirty|corrupt)'"`
+3. `ssh omedeiro@10.128.198.28 "mount | grep sensor-data"`
+4. `ssh omedeiro@10.128.198.28 "sudo journalctl -u grafana-server --no-pager"`
 5. `sudo systemctl restart grafana-server` if needed
 
 **Enhanced Logging System:**
@@ -76,25 +76,25 @@ If panels show "No Data" or "Connection Refused", verify the datasource.
 
 1. **Check which datasource UID panels use:**
    ```bash
-   ssh omedeiro@192.168.99.134 'curl -s -u admin:admin "http://localhost:3000/api/dashboards/uid/<dashboard-uid>" | jq "[.dashboard.panels[].datasource.uid] | unique"'
+   ssh omedeiro@10.128.198.28 'curl -s -u admin:admin "http://localhost:3000/api/dashboards/uid/<dashboard-uid>" | jq "[.dashboard.panels[].datasource.uid] | unique"'
    ```
 2. **Test datasource health:**
    ```bash
-   ssh omedeiro@192.168.99.134 'curl -s -u admin:admin -X POST "http://localhost:3000/api/datasources/uid/<datasource-uid>/health"'
+   ssh omedeiro@10.128.198.28 'curl -s -u admin:admin -X POST "http://localhost:3000/api/datasources/uid/<datasource-uid>/health"'
    ```
 3. **Common datasource issues:**
    - **`PB4A2C00F7BB2A2DA` (InfluxDB-SoilMonitoring):** points to `http://localhost:8086` → "connection refused" because InfluxDB runs on Docker IP `172.17.0.2:8086`
    - **`cflk0i2e2nwu8d` (influxdb):** correct datasource pointing to `http://172.17.0.2:8086` (working)
 4. **Fix panels using wrong datasource:**
    ```bash
-   ssh omedeiro@192.168.99.134 'curl -s -u admin:admin "http://localhost:3000/api/dashboards/uid/<uid>" | jq ".dashboard" > /tmp/dashboard.json'
-   ssh omedeiro@192.168.99.134 'cat /tmp/dashboard.json | jq "(.panels[] | select(.datasource.uid == \"PB4A2C00F7BB2A2DA\") | .datasource.uid) = \"cflk0i2e2nwu8d\"" > /tmp/dashboard-fixed.json'
-   ssh omedeiro@192.168.99.134 'curl -s -u admin:admin -X POST -H "Content-Type: application/json" -d "{\"dashboard\": $(cat /tmp/dashboard-fixed.json), \"overwrite\": true}" http://localhost:3000/api/dashboards/db'
+   ssh omedeiro@10.128.198.28 'curl -s -u admin:admin "http://localhost:3000/api/dashboards/uid/<uid>" | jq ".dashboard" > /tmp/dashboard.json'
+   ssh omedeiro@10.128.198.28 'cat /tmp/dashboard.json | jq "(.panels[] | select(.datasource.uid == \"PB4A2C00F7BB2A2DA\") | .datasource.uid) = \"cflk0i2e2nwu8d\"" > /tmp/dashboard-fixed.json'
+   ssh omedeiro@10.128.198.28 'curl -s -u admin:admin -X POST -H "Content-Type: application/json" -d "{\"dashboard\": $(cat /tmp/dashboard-fixed.json), \"overwrite\": true}" http://localhost:3000/api/dashboards/db'
    ```
 5. **Affected dashboards (fixed in v2.9.1):** Raspberry Pi Health, System Health, Mobile Quick View, Alerts & Notifications (all panels)
 
 **Why the panel health checker may miss datasource issues:**
-- `scripts/check-grafana-panels.py` queries InfluxDB **directly** at `192.168.99.134:8086`, NOT through Grafana's configured datasources
+- `scripts/check-grafana-panels.py` queries InfluxDB **directly** at `10.128.198.28:8086`, NOT through Grafana's configured datasources
 - Panels may show "healthy" in the checker but fail in the browser if the datasource is misconfigured
 - Always verify dashboard panels in the browser after a health-check pass
 
@@ -195,7 +195,7 @@ healthchecks.io ping URL so an external service notices when pings stop.
 
 1. **InfluxDB Connection Errors:**
    ```bash
-   curl http://192.168.99.134:8086/health
+   curl http://10.128.198.28:8086/health
    grep INFLUX_TOKEN /etc/systemd/system/grafana-panel-health.service
    ```
 2. **"No Data" Panels:**

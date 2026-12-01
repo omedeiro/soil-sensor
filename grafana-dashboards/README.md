@@ -210,10 +210,10 @@ sudo cp /path/to/soil-sensor/grafana-dashboards/*.json \
 ```bash
 # From your local machine
 scp grafana-dashboards/watering-history.json \
-  omedeiro@192.168.99.134:/tmp/
+  omedeiro@10.128.198.28:/tmp/
 
 # On Raspberry Pi
-ssh omedeiro@192.168.99.134
+ssh omedeiro@10.128.198.28
 sudo cp /tmp/watering-history.json \
   /mnt/sensor-data/grafana/dashboards/
 sudo chown grafana:grafana \

@@ -3,5 +3,5 @@
 # Expire: Never (0 = never expire)
 # Format: Name|URL|Key|DeleteKey
 
-Soil Moisture Dashboard v2.3.0|http://192.168.99.134:3000http://localhost:3000/dashboard/snapshot/rNDWAtHiztcOZPsRSsmq01KOOMKprBke|rNDWAtHiztcOZPsRSsmq01KOOMKprBke|o5huNsYc2PLB0n0goTUs6gd2CpD0t8z0
-Raspberry Pi Health v2.3.0|http://192.168.99.134:3000http://localhost:3000/dashboard/snapshot/rKIaQQd6EGDlun3H76qPamegenl9FFQK|rKIaQQd6EGDlun3H76qPamegenl9FFQK|cxJLcyxZ3ZXCXkZgnpe915simvmmaEPZ
+Soil Moisture Dashboard v2.3.0|http://10.128.198.28:3000http://localhost:3000/dashboard/snapshot/rNDWAtHiztcOZPsRSsmq01KOOMKprBke|rNDWAtHiztcOZPsRSsmq01KOOMKprBke|o5huNsYc2PLB0n0goTUs6gd2CpD0t8z0
+Raspberry Pi Health v2.3.0|http://10.128.198.28:3000http://localhost:3000/dashboard/snapshot/rKIaQQd6EGDlun3H76qPamegenl9FFQK|rKIaQQd6EGDlun3H76qPamegenl9FFQK|cxJLcyxZ3ZXCXkZgnpe915simvmmaEPZ

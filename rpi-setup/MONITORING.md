@@ -7,7 +7,7 @@ Comprehensive monitoring and logging system for the Raspberry Pi 5 sensor server
 ## Installation
 
 ```bash
-ssh omedeiro@192.168.99.134
+ssh omedeiro@10.128.198.28
 cd ~/soil-sensor/rpi-setup
 sudo ./install-enhanced-monitoring.sh
 ```

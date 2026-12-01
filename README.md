@@ -13,7 +13,7 @@ Each soil sensor reads moisture every 5 minutes and posts data to a central time
 🌐 **https://soil.owenmedeiros.com** — View all dashboards live from anywhere
 
 **Local Network Access:**
-- http://192.168.99.134:3000 — Full dashboard access on local network
+- http://10.128.198.28:3000 — Full dashboard access on local network
 - Admin login available for editing dashboards
 
 > **Note:** Public URL has anonymous read-only access. Only admins can edit dashboards.
@@ -295,7 +295,7 @@ pio device monitor --port /dev/cu.usbserial-XXXX --baud 115200
 [WiFi] Attempt 1/3 connecting to YourNetwork
 [WiFi] ✓ Connected! IP: 192.168.x.x, RSSI: -45 dBm (excellent)
 [NTP] Time synced
-[DB] Using InfluxDB: http://192.168.99.134:8086
+[DB] Using InfluxDB: http://10.128.198.28:8086
 [DB] ✓ Posted to InfluxDB (HTTP 204): sensor-1 @ 62.4%
 [Heartbeat] ✓ Posted (uptime: 8s, heap: 38KB, queue: 0/20)
 Setup complete. Uptime: 8 s

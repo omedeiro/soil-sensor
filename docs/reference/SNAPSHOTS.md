@@ -5,7 +5,7 @@ Live interactive snapshots of all 6 dashboards (never expire).
 ## Created Snapshots
 
 ### 1. 🌱 Soil Moisture Dashboard (Main)
-**Snapshot URL:** http://192.168.99.134:3000/dashboard/snapshot/rNDWAtHiztcOZPsRSsmq01KOOMKprBke
+**Snapshot URL:** http://10.128.198.28:3000/dashboard/snapshot/rNDWAtHiztcOZPsRSsmq01KOOMKprBke
 
 **Features shown:**
 - Raspberry Pi uptime panel (top status bar)
@@ -20,7 +20,7 @@ Live interactive snapshots of all 6 dashboards (never expire).
 ---
 
 ### 2. 🖥️ Raspberry Pi Health
-**Snapshot URL:** http://192.168.99.134:3000/dashboard/snapshot/rKIaQQd6EGDlun3H76qPamegenl9FFQK
+**Snapshot URL:** http://10.128.198.28:3000/dashboard/snapshot/rKIaQQd6EGDlun3H76qPamegenl9FFQK
 
 **Features shown:**
 - System uptime
@@ -40,10 +40,10 @@ For the remaining dashboards, create snapshots manually:
 ### Steps:
 
 1. **Open dashboard** in Grafana:
-   - Sensor Details: http://192.168.99.134:3000/d/sensor-details-v1
-   - System Health: http://192.168.99.134:3000/d/system-health-v1
-   - Alerts Overview: http://192.168.99.134:3000/d/alerts-overview-v1
-   - Mobile Summary: http://192.168.99.134:3000/d/mobile-summary-v1
+   - Sensor Details: http://10.128.198.28:3000/d/sensor-details-v1
+   - System Health: http://10.128.198.28:3000/d/system-health-v1
+   - Alerts Overview: http://10.128.198.28:3000/d/alerts-overview-v1
+   - Mobile Summary: http://10.128.198.28:3000/d/mobile-summary-v1
 
 2. **Click Share icon** (top right corner)
 
@@ -64,14 +64,14 @@ For the remaining dashboards, create snapshots manually:
 
 ### View All Snapshots
 ```bash
-curl -u admin:admin http://192.168.99.134:3000/api/dashboard/snapshots
+curl -u admin:admin http://10.128.198.28:3000/api/dashboard/snapshots
 ```
 
 ### Delete a Snapshot
 Use the delete URL provided when snapshot was created, or:
 ```bash
 curl -u admin:admin -X DELETE \
-  http://192.168.99.134:3000/api/snapshots-delete/[DELETE_KEY]
+  http://10.128.198.28:3000/api/snapshots-delete/[DELETE_KEY]
 ```
 
 **Delete Keys:**
@@ -91,11 +91,11 @@ curl -u admin:admin -X DELETE \
 
 View live snapshots of the dashboards (no login required):
 
-- [🌱 Soil Moisture Dashboard](http://192.168.99.134:3000/dashboard/snapshot/rNDWAtHiztcOZPsRSsmq01KOOMKprBke) - Main overview with all sensors
-- [🖥️ Raspberry Pi Health](http://192.168.99.134:3000/dashboard/snapshot/rKIaQQd6EGDlun3H76qPamegenl9FFQK) - System metrics and uptime
+- [🌱 Soil Moisture Dashboard](http://10.128.198.28:3000/dashboard/snapshot/rNDWAtHiztcOZPsRSsmq01KOOMKprBke) - Main overview with all sensors
+- [🖥️ Raspberry Pi Health](http://10.128.198.28:3000/dashboard/snapshot/rKIaQQd6EGDlun3H76qPamegenl9FFQK) - System metrics and uptime
 - [Add other snapshots here]
 
-**Note:** Snapshots show data from the moment of creation. For live data, access Grafana directly at http://192.168.99.134:3000
+**Note:** Snapshots show data from the moment of creation. For live data, access Grafana directly at http://10.128.198.28:3000
 ```
 
 ---

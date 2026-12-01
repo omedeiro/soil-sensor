@@ -5,14 +5,14 @@ description: Set up and operate the Raspberry Pi 5 server backend for the soil s
 
 # Raspberry Pi Server Operations
 
-Server: `omedeiro@192.168.99.134`. InfluxDB `:8086`, Grafana `:3000`, data on
+Server: `omedeiro@10.128.198.28`. InfluxDB `:8086`, Grafana `:3000`, data on
 `/mnt/sensor-data` (256GB USB drive).
 
 ## One-Time Installation
 
 ```bash
 # On Raspberry Pi 5:
-ssh omedeiro@192.168.99.134   # or: ssh pi@raspberrypi.local
+ssh omedeiro@10.128.198.28   # or: ssh pi@raspberrypi.local
 cd ~/rpi-setup
 sudo ./install.sh          # installs InfluxDB, Grafana, systemd services
 ```
