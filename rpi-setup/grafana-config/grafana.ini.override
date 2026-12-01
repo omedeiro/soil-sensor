@@ -38,7 +38,7 @@ auto_assign_org_role = Viewer
 http_port = 3000
 
 # Root URL (update with your Pi's IP or hostname)
-root_url = http://192.168.99.134:3000
+root_url = http://10.128.198.28:3000
 
 # Serve Grafana from a subpath
 ;serve_from_sub_path = false
