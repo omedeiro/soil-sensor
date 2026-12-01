@@ -73,7 +73,7 @@
 // InfluxDB Configuration
 // NOTE: Update these after setting up InfluxDB on Raspberry Pi!
 // INFLUX_TOKEN is defined in secrets.h (gitignored).
-#define DB_SERVER_URL       "http://192.168.99.134:8086/api/v2/write"
+#define DB_SERVER_URL       "http://10.128.198.28:8086/api/v2/write"
 #define INFLUX_ORG          "soil-monitoring"
 #define INFLUX_BUCKET       "sensor-readings"
 

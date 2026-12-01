@@ -4,7 +4,7 @@
 set -e
 
 DASHBOARD_FILE="watering-history.json"
-PI_HOST="omedeiro@192.168.99.134"
+PI_HOST="omedeiro@10.128.198.28"
 
 echo "🚰 Deploying Watering History Dashboard"
 echo "========================================"

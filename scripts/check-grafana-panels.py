@@ -31,11 +31,11 @@ except ImportError:
     sys.exit(1)
 
 # Configuration
-GRAFANA_URL = os.getenv('GRAFANA_URL', 'http://192.168.99.134:3000')
+GRAFANA_URL = os.getenv('GRAFANA_URL', 'http://10.128.198.28:3000')
 GRAFANA_USER = os.getenv('GRAFANA_USER', 'admin')
 GRAFANA_PASSWORD = os.getenv('GRAFANA_PASSWORD', 'admin')
 
-INFLUX_URL = os.getenv('INFLUX_URL', 'http://192.168.99.134:8086')
+INFLUX_URL = os.getenv('INFLUX_URL', 'http://10.128.198.28:8086')
 INFLUX_ORG = os.getenv('INFLUX_ORG', 'soil-monitoring')
 INFLUX_BUCKET = os.getenv('INFLUX_BUCKET', 'sensor-readings')
 # Secret: must be supplied via environment (panel-health.env on the Pi). Never hardcode.
@@ -490,10 +490,10 @@ Examples:
 
 Configuration:
   Set via environment variables:
-    GRAFANA_URL      (default: http://192.168.99.134:3000)
+    GRAFANA_URL      (default: http://10.128.198.28:3000)
     GRAFANA_USER     (default: admin)
     GRAFANA_PASSWORD (default: admin)
-    INFLUX_URL       (default: http://192.168.99.134:8086)
+    INFLUX_URL       (default: http://10.128.198.28:8086)
     INFLUX_TOKEN     (default: embedded token)
     INFLUX_ORG       (default: soil-monitoring)
         """

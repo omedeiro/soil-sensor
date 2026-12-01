@@ -11,10 +11,10 @@
 set -euo pipefail
 
 # Configuration
-GRAFANA_URL="${GRAFANA_URL:-http://192.168.99.134:3000}"
+GRAFANA_URL="${GRAFANA_URL:-http://10.128.198.28:3000}"
 GRAFANA_USER="${GRAFANA_USER:-admin}"
 GRAFANA_PASSWORD="${GRAFANA_PASSWORD:-admin}"
-INFLUX_URL="${INFLUX_URL:-http://192.168.99.134:8086}"
+INFLUX_URL="${INFLUX_URL:-http://10.128.198.28:8086}"
 INFLUX_ORG="${INFLUX_ORG:-soil-monitoring}"
 INFLUX_BUCKET="${INFLUX_BUCKET:-sensor-readings}"
 INFLUX_TOKEN="${INFLUX_TOKEN:-}"
@@ -56,10 +56,10 @@ EXAMPLES:
 
 CONFIGURATION:
     Set via environment variables:
-      GRAFANA_URL      (default: http://192.168.99.134:3000)
+      GRAFANA_URL      (default: http://10.128.198.28:3000)
       GRAFANA_USER     (default: admin)
       GRAFANA_PASSWORD (default: admin)
-      INFLUX_URL       (default: http://192.168.99.134:8086)
+      INFLUX_URL       (default: http://10.128.198.28:8086)
       INFLUX_TOKEN     (required)
 EOF
     exit 0

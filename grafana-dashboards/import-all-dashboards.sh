@@ -3,7 +3,7 @@
 # Uses the proven /api/dashboards/db endpoint (same as upload-dashboard-to-pi.sh)
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-GRAFANA_URL="http://192.168.99.134:3000"
+GRAFANA_URL="http://10.128.198.28:3000"
 GRAFANA_USER="admin"
 GRAFANA_PASS="admin"
 

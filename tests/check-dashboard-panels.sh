@@ -7,20 +7,20 @@
 #   ./check-dashboard-panels.sh
 #
 # Environment variables:
-#   GRAFANA_URL - Grafana base URL (default: http://192.168.99.134:3000)
+#   GRAFANA_URL - Grafana base URL (default: http://10.128.198.28:3000)
 #   GRAFANA_USER - Grafana username (default: admin)
 #   GRAFANA_PASS - Grafana password (default: admin)
 #   INFLUX_TOKEN - InfluxDB read token (required)
-#   INFLUX_URL - InfluxDB URL (default: http://192.168.99.134:8086)
+#   INFLUX_URL - InfluxDB URL (default: http://10.128.198.28:8086)
 #   INFLUX_ORG - InfluxDB org (default: soil-monitoring)
 
 set -euo pipefail
 
 # Configuration
-GRAFANA_URL="${GRAFANA_URL:-http://192.168.99.134:3000}"
+GRAFANA_URL="${GRAFANA_URL:-http://10.128.198.28:3000}"
 GRAFANA_USER="${GRAFANA_USER:-admin}"
 GRAFANA_PASS="${GRAFANA_PASS:-admin}"
-INFLUX_URL="${INFLUX_URL:-http://192.168.99.134:8086}"
+INFLUX_URL="${INFLUX_URL:-http://10.128.198.28:8086}"
 INFLUX_ORG="${INFLUX_ORG:-soil-monitoring}"
 
 if [ -z "${INFLUX_TOKEN:-}" ]; then

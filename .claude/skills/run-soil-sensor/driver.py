@@ -605,7 +605,7 @@ def main() -> int:
     p.set_defaults(fn=cmd_firmware)
 
     p = sub.add_parser("live", help="read-only probes of the real Pi/Grafana")
-    p.add_argument("--pi", default="192.168.99.134")
+    p.add_argument("--pi", default="10.128.198.28")
     p.set_defaults(fn=cmd_live)
 
     p = sub.add_parser("smoke", help="dashboard + all alert scenarios")
