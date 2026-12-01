@@ -6,7 +6,7 @@ description: Run, launch, drive, or smoke-test the soil-sensor system on a dev m
 # Running the soil-sensor system
 
 There is no single app to launch. The product is ESP8266 firmware → InfluxDB →
-Grafana on a Raspberry Pi (`192.168.99.134`). On a dev machine the two layers
+Grafana on a Raspberry Pi (`10.128.198.28`). On a dev machine the two layers
 that PRs actually touch are runnable:
 
 - **the monitoring/alerting layer** — `rpi-setup/scripts/*.sh` + `scripts/send-slack-alert.sh`

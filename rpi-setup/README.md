@@ -160,7 +160,7 @@ cloudflared tunnel list
 - ✅ User signup **DISABLED** (no random accounts)
 
 **Admin access:**
-- Local: `http://192.168.99.134:3000` → Sign in
+- Local: `http://10.128.198.28:3000` → Sign in
 - Public: `https://soil.owenmedeiros.com` → Sign in
 
 ---

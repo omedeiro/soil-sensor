@@ -252,7 +252,7 @@ The `grafana` section in `sensors-config.json` contains InfluxDB connection sett
 1. Check upload output for errors
 2. Hard refresh browser: `Ctrl+Shift+R` (Windows/Linux) or `Cmd+Shift+R` (Mac)
 3. Verify file was modified: `ls -lh grafana-dashboards/soil-moisture-main.json`
-4. Check Grafana logs on Pi: `ssh omedeiro@192.168.99.134 "sudo journalctl -u grafana-server -f"`
+4. Check Grafana logs on Pi: `ssh omedeiro@10.128.198.28 "sudo journalctl -u grafana-server -f"`
 
 ### "Sensor not appearing in dropdown"
 
@@ -268,7 +268,7 @@ The `grafana` section in `sensors-config.json` contains InfluxDB connection sett
 2. Verify `config.h` matches JSON: `DEVICE_ID "sensor-X"`
 3. Check InfluxDB for data:
    ```bash
-   ssh omedeiro@192.168.99.134
+   ssh omedeiro@10.128.198.28
    influx query "SELECT last(moisture) FROM sensor_reading GROUP BY device_id"
    ```
 

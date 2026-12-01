@@ -77,8 +77,8 @@ diagnosing WiFi issues remotely.
 
 ### IP addresses
 
-- Raspberry Pi InfluxDB: `192.168.99.134:8086` (update to match your Pi if different)
-- Raspberry Pi Grafana: `192.168.99.134:3000`
+- Raspberry Pi InfluxDB: `10.128.198.28:8086` (update to match your Pi if different)
+- Raspberry Pi Grafana: `10.128.198.28:3000`
 - Update `DB_SERVER_URL` in `config.h` if Raspberry Pi IP changes
 
 ## Calibration
@@ -120,7 +120,7 @@ down at boot it retries in the background (backoff 5s→60s) and restarts after
 - `✅ Clean boot` — no crashes detected
 - `[WiFi] ✓ Connected to <SSID>` — WiFi working
 - `[WiFi] RSSI: -45 dBm (excellent)` — strong WiFi signal
-- `[DB] Using InfluxDB: http://192.168.99.134:8086` — InfluxDB configured
+- `[DB] Using InfluxDB: http://10.128.198.28:8086` — InfluxDB configured
 - `[DB] ✓ Posted to InfluxDB (HTTP 204)` — successful write (note: 204 not 201)
 - `[Queue] ✓ Queue empty` — no queued readings
 

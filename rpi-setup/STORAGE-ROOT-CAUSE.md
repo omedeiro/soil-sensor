@@ -75,7 +75,7 @@ The Raspberry Pi 5 has **4 USB ports:**
 **Option 1: Graceful migration (recommended)**
 ```bash
 # 1. SSH into Raspberry Pi
-ssh omedeiro@192.168.99.134
+ssh omedeiro@10.128.198.28
 
 # 2. Stop services writing to USB drive
 sudo systemctl stop influxdb grafana-server cloudflared
@@ -105,7 +105,7 @@ curl http://192.168.99.110/api/latest
 **Option 2: Quick move (if confident)**
 ```bash
 # 1. Shutdown Pi gracefully
-ssh omedeiro@192.168.99.134
+ssh omedeiro@10.128.198.28
 sudo shutdown -h now
 
 # 2. Wait for shutdown (all lights off)
@@ -115,7 +115,7 @@ sudo shutdown -h now
 # 4. Power on Pi
 
 # 5. Verify USB 3.0 after boot
-ssh omedeiro@192.168.99.134
+ssh omedeiro@10.128.198.28
 lsusb -t | grep "Mass Storage"
 # Should show: 5000M
 ```
@@ -212,7 +212,7 @@ sudo systemctl enable flush-on-shutdown.service
 
 **View logs:**
 ```bash
-ssh omedeiro@192.168.99.134
+ssh omedeiro@10.128.198.28
 tail -f /mnt/sensor-data/logs/storage-monitor.log
 cat /mnt/sensor-data/logs/storage-alerts.log
 ```
@@ -256,7 +256,7 @@ cat /mnt/sensor-data/logs/storage-alerts.log
 
 **After moving to USB 3.0:**
 ```bash
-ssh omedeiro@192.168.99.134
+ssh omedeiro@10.128.198.28
 
 # Check connection speed
 lsusb -t | grep "Mass Storage"

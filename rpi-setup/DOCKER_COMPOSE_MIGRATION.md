@@ -81,7 +81,7 @@ The datasource URL needs to change from `http://172.17.0.2:8086` to `http://infl
 ```
 
 **Option B: Manual Update via Grafana UI**
-1. Open Grafana: `http://192.168.99.134:3000`
+1. Open Grafana: `http://10.128.198.28:3000`
 2. Navigate to: Configuration → Data Sources
 3. For each InfluxDB datasource:
    - Change URL from `http://172.17.0.2:8086` to `http://influxdb:8086`
@@ -234,7 +234,7 @@ docker-compose exec grafana curl -I http://influxdb:8086/health
 
 ### ESP8266 Sensors Can't Reach InfluxDB
 
-**This should NOT happen** - ESP8266 sensors connect to `192.168.99.134:8086` (host port), not container network.
+**This should NOT happen** - ESP8266 sensors connect to `10.128.198.28:8086` (host port), not container network.
 
 If sensors can't post data:
 
@@ -244,7 +244,7 @@ docker-compose ps
 # Should show: 0.0.0.0:8086->8086/tcp
 
 # Test from another machine
-curl -I http://192.168.99.134:8086/health
+curl -I http://10.128.198.28:8086/health
 ```
 
 ### Containers Keep Restarting

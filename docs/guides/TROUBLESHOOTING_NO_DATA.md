@@ -81,12 +81,12 @@ configured but genuinely have no data (sensor offline, time range too narrow).
 **Diagnosis:**
 ```bash
 # Test InfluxDB health
-curl http://192.168.99.134:8086/health
+curl http://10.128.198.28:8086/health
 
 # Test with token
 export INFLUX_TOKEN="your_token"
 curl -H "Authorization: Token $INFLUX_TOKEN" \
-  "http://192.168.99.134:8086/api/v2/buckets?org=soil-monitoring"
+  "http://10.128.198.28:8086/api/v2/buckets?org=soil-monitoring"
 ```
 
 **Solutions:**
@@ -107,7 +107,7 @@ docker restart <container_id>
 **B. Invalid token:**
 ```bash
 # Generate new token in InfluxDB UI
-# http://192.168.99.134:8086
+# http://10.128.198.28:8086
 # Settings → API Tokens → Generate Token
 
 # Update systemd service
@@ -125,7 +125,7 @@ sudo systemctl restart grafana-panel-health.timer
 influx bucket list --org soil-monitoring
 
 # Update Grafana datasource if needed
-# http://192.168.99.134:3000/datasources
+# http://10.128.198.28:3000/datasources
 ```
 
 ---
@@ -174,7 +174,7 @@ pio device monitor
 **B. Device ID mismatch:**
 ```bash
 # List device IDs in InfluxDB
-curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
+curl -XPOST "http://10.128.198.28:8086/api/v2/query?org=soil-monitoring" \
   -H "Authorization: Token $INFLUX_TOKEN" \
   -H "Content-Type: application/vnd.flux" \
   -d 'from(bucket: "sensor-readings")
@@ -191,7 +191,7 @@ jq -r '.sensors[].id' sensors-config.json
 **C. Measurement/field name typo:**
 ```bash
 # List available measurements
-curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
+curl -XPOST "http://10.128.198.28:8086/api/v2/query?org=soil-monitoring" \
   -H "Authorization: Token $INFLUX_TOKEN" \
   -H "Content-Type: application/vnd.flux" \
   -d 'from(bucket: "sensor-readings")
@@ -200,7 +200,7 @@ curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
     |> distinct(column: "_measurement")'
 
 # List available fields
-curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
+curl -XPOST "http://10.128.198.28:8086/api/v2/query?org=soil-monitoring" \
   -H "Authorization: Token $INFLUX_TOKEN" \
   -H "Content-Type: application/vnd.flux" \
   -d 'from(bucket: "sensor-readings")
@@ -240,7 +240,7 @@ curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
 # - Invalid function names
 
 # Test query manually
-curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
+curl -XPOST "http://10.128.198.28:8086/api/v2/query?org=soil-monitoring" \
   -H "Authorization: Token $INFLUX_TOKEN" \
   -H "Content-Type: application/vnd.flux" \
   -d 'YOUR_QUERY_HERE'
@@ -299,7 +299,7 @@ jq -r '.dashboards[] | .title as $dash | .panels[] | select(.status == "no_data"
 
 ```bash
 # Test health endpoint
-curl http://192.168.99.134:8086/health
+curl http://10.128.198.28:8086/health
 
 # Expected: {"status":"pass","version":"v2.7.12",...}
 ```
@@ -310,7 +310,7 @@ curl http://192.168.99.134:8086/health
 # Check recent sensor data
 export INFLUX_TOKEN="your_token"
 
-curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
+curl -XPOST "http://10.128.198.28:8086/api/v2/query?org=soil-monitoring" \
   -H "Authorization: Token $INFLUX_TOKEN" \
   -H "Content-Type: application/vnd.flux" \
   -d 'from(bucket: "sensor-readings")
@@ -440,14 +440,14 @@ journalctl -u grafana-panel-health -f
 influx bucket list --org soil-monitoring
 
 # List measurements in bucket
-curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
+curl -XPOST "http://10.128.198.28:8086/api/v2/query?org=soil-monitoring" \
   -H "Authorization: Token $INFLUX_TOKEN" \
   -H "Content-Type: application/vnd.flux" \
   -d 'import "influxdata/influxdb/schema"
     schema.measurements(bucket: "sensor-readings")'
 
 # Count data points per sensor
-curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
+curl -XPOST "http://10.128.198.28:8086/api/v2/query?org=soil-monitoring" \
   -H "Authorization: Token $INFLUX_TOKEN" \
   -H "Content-Type: application/vnd.flux" \
   -d 'from(bucket: "sensor-readings")
@@ -461,15 +461,15 @@ curl -XPOST "http://192.168.99.134:8086/api/v2/query?org=soil-monitoring" \
 
 ```bash
 # List all dashboards
-curl -u admin:admin http://192.168.99.134:3000/api/search?type=dash-db
+curl -u admin:admin http://10.128.198.28:3000/api/search?type=dash-db
 
 # Get dashboard JSON
 curl -u admin:admin \
-  http://192.168.99.134:3000/api/dashboards/uid/soil-moisture-main-v2
+  http://10.128.198.28:3000/api/dashboards/uid/soil-moisture-main-v2
 
 # Test datasource
 curl -u admin:admin -X POST \
-  http://192.168.99.134:3000/api/datasources/cflk0i2e2nwu8d/health
+  http://10.128.198.28:3000/api/datasources/cflk0i2e2nwu8d/health
 ```
 
 ---

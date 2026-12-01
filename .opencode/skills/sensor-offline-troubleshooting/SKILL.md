@@ -33,7 +33,7 @@ description: Diagnose and recover an ESP8266 soil sensor that has stopped postin
 
 **1. Manual check (InfluxDB query):**
 ```bash
-ssh omedeiro@192.168.99.134 'curl -s -XPOST "http://localhost:8086/api/v2/query?org=soil-monitoring" \
+ssh omedeiro@10.128.198.28 'curl -s -XPOST "http://localhost:8086/api/v2/query?org=soil-monitoring" \
   -H "Authorization: Token YOUR_READ_TOKEN" \
   -H "Content-Type: application/vnd.flux" \
   -d "from(bucket: \"sensor-readings\")
@@ -45,7 +45,7 @@ ssh omedeiro@192.168.99.134 'curl -s -XPOST "http://localhost:8086/api/v2/query?
 
 **2. Automated monitoring (recommended):**
 ```bash
-ssh omedeiro@192.168.99.134
+ssh omedeiro@10.128.198.28
 cd ~/rpi-setup
 ./install-sensor-monitoring.sh
 # Installs:
@@ -58,7 +58,7 @@ journalctl -u sensor-health-check -f
 ```
 
 **3. Grafana Alerts Dashboard:**
-- Open `http://soil.owenmedeiros.com` or `http://192.168.99.134:3000`
+- Open `http://soil.owenmedeiros.com` or `http://10.128.198.28:3000`
 - Navigate to "⚠️ Alerts & Notifications" dashboard
 - Check "Sensor Status" panel for offline sensors
 - Configure alert notifications in Grafana settings
