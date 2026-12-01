@@ -29,7 +29,7 @@ cd "$(dirname "$0")"
 
 CONFIG=../sensors-config.json
 CANARY=sensor-7
-PI=omedeiro@192.168.99.134
+PI=omedeiro@10.128.198.28
 ENVNAME=esp8266-ota
 SETTLE_SECONDS=90          # sensors publish every 300s; allow one cycle + slack
 ONLY=""; DRYRUN=0

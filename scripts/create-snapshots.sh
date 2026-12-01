@@ -2,7 +2,7 @@
 # Create Grafana snapshots for all dashboards
 # Usage: ./create-snapshots.sh
 
-GRAFANA_URL="http://192.168.99.134:3000"
+GRAFANA_URL="http://10.128.198.28:3000"
 GRAFANA_USER="admin"
 GRAFANA_PASS="admin"
 

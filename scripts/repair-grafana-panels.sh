@@ -247,7 +247,7 @@ if [[ "$AUTO_REPAIR" == "true" ]]; then
             echo "  [DRY RUN] Would test InfluxDB connection"
         else
             log_info "Testing InfluxDB connection..."
-            if curl -sf --max-time 5 "${INFLUX_URL:-http://192.168.99.134:8086}/health" > /dev/null 2>&1; then
+            if curl -sf --max-time 5 "${INFLUX_URL:-http://10.128.198.28:8086}/health" > /dev/null 2>&1; then
                 echo -e "  ${GREEN}✓${RESET} InfluxDB is responsive - issue may be token-related"
                 log_issue "  Auto-repair: InfluxDB is healthy, check token permissions"
             else
@@ -322,7 +322,7 @@ if [[ "$ENABLE_NOTIFICATIONS" == "true" ]]; then
         fi
     fi
     
-    message+="\nView dashboard: http://192.168.99.134:3000"
+    message+="\nView dashboard: http://10.128.198.28:3000"
     
     # Determine severity
     severity="warning"

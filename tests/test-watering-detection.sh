@@ -4,7 +4,7 @@
 set -e
 
 # Configuration
-INFLUX_URL="http://192.168.99.134:8086"
+INFLUX_URL="http://10.128.198.28:8086"
 INFLUX_ORG="soil-monitoring"
 INFLUX_BUCKET="sensor-readings"
 
