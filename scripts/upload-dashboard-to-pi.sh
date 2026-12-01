@@ -8,7 +8,8 @@
 #   ./upload-dashboard-to-pi.sh sensor-explorer.json # just one of them
 
 PI_USER="omedeiro"
-PI_HOST="192.168.99.134"
+# The Pi is on DHCP; override with PI_HOST=<ip> if its lease changes.
+PI_HOST="${PI_HOST:-10.128.198.28}"
 
 # The dashboards scripts/generate-dashboard.py writes
 DASHBOARDS=(
