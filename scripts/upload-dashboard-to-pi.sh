@@ -8,7 +8,7 @@
 #   ./upload-dashboard-to-pi.sh sensor-explorer.json # just one of them
 
 PI_USER="omedeiro"
-PI_HOST="192.168.99.134"
+PI_HOST="10.128.198.28"
 
 # The dashboards scripts/generate-dashboard.py writes
 DASHBOARDS=(
