@@ -131,24 +131,14 @@ journalctl -u system-metrics-collector.service -f
 # Press Ctrl+C to exit
 ```
 
-### Step 1.4: Update Health Monitor
+### Step 1.4: Remove the old health monitor
 
 ```bash
-# Backup existing health monitor
-sudo cp /usr/local/bin/sensor-health-monitor.sh /usr/local/bin/sensor-health-monitor.sh.backup
+# sensor-health-monitor is retired (it could reboot-loop the Pi). Remove it if installed:
+sudo rpi-setup/remove-legacy-monitors.sh --apply
 
-# Deploy new version
-sudo cp rpi-setup/scripts/sensor-health-monitor.sh /usr/local/bin/
-sudo chmod +x /usr/local/bin/sensor-health-monitor.sh
-
-# Restart health monitor
-sudo systemctl restart sensor-health-monitor
-
-# Verify
-sudo systemctl status sensor-health-monitor
-journalctl -u sensor-health-monitor -f
-# Should see: "Enhanced Health Monitor Started"
-# Press Ctrl+C to exit
+# Sensor-down and low-moisture alerts come from these timers:
+systemctl status sensor-health-check.timer soil-moisture-check.timer
 ```
 
 ### Step 1.5: Setup Grafana Provisioning
@@ -200,7 +190,7 @@ sudo journalctl -u grafana-server | tail -20
 
 ```bash
 # Check all services are running
-sudo systemctl status influxdb grafana-server sensor-health-monitor system-metrics-collector.timer
+sudo systemctl status influxdb grafana-server system-metrics-collector.timer
 
 # Check logs for errors
 sudo journalctl -u influxdb -n 50 --no-pager
@@ -527,8 +517,8 @@ influx query --token "$INFLUX_TOKEN" 'from(bucket:"sensor-readings")
 # Intentionally crash Grafana:
 sudo kill -9 $(pgrep grafana-server)
 
-# Watch health monitor logs:
-sudo journalctl -u sensor-health-monitor -f
+# Watch the service come back (sensor-health-monitor is retired; systemd or Docker restarts it):
+sudo journalctl -u grafana-server -f
 
 # Should see within 60 seconds:
 # [2026-05-16 12:34:56] ✗ Grafana is unhealthy - restarting grafana-server
@@ -603,11 +593,6 @@ If you encounter critical issues:
 # Stop new services
 sudo systemctl stop system-metrics-collector.timer
 sudo systemctl disable system-metrics-collector.timer
-
-# Restore old health monitor
-sudo cp /usr/local/bin/sensor-health-monitor.sh.backup \
-   /usr/local/bin/sensor-health-monitor.sh
-sudo systemctl restart sensor-health-monitor
 
 # Remove Grafana provisioning (revert to manual dashboards)
 sudo rm -rf /etc/grafana/provisioning/*

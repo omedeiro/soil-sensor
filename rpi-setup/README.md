@@ -54,12 +54,13 @@ See [LOGGING_README.md](LOGGING_README.md) for details.
 **Install automated sensor offline detection:**
 
 ```bash
-./install-sensor-monitoring.sh
+./install-health-timers.sh
 ```
 
 This installs:
 - Automated health checks every 10 minutes
-- Alerts when sensors stop posting (15+ minutes offline)
+- Slack alerts when a sensor stops posting (15+ minutes silent on two checks in a row), once per outage with a daily reminder
+- Low-moisture alerts every 30 minutes
 - System journal logging for troubleshooting
 - Integration with Grafana alerts dashboard
 
@@ -209,7 +210,7 @@ After installation, these systemd services are available:
 | `grafana-server` | Dashboard server | ✅ Yes |
 | `cloudflared` | Cloudflare Tunnel (if installed) | ✅ Yes |
 | `system-metrics-collector` | Pi CPU/RAM/disk monitoring | ✅ Yes |
-| `sensor-health-monitor` | Service monitoring and auto-restart | ✅ Yes |
+| `sensor-health-check.timer` | Sensor-down and system-down Slack alerts | ✅ Yes |
 | `sensor-backup.timer` | Daily backup at 3:00 AM | ✅ Yes |
 | `startup-logger` | Boot event logging (if installed) | ✅ Yes |
 
@@ -241,19 +242,23 @@ rpi-setup/
 ├── install-cloudflare-tunnel.sh        # Cloudflare Tunnel setup
 ├── configure-grafana-anonymous.sh      # Anonymous viewing config
 ├── install-logging.sh                  # Enhanced logging installer
+├── install-health-timers.sh            # Slack alert timers (sensor down, system down, low moisture)
+├── remove-legacy-monitors.sh           # Removes retired monitors still installed on the Pi
 ├── install-audit-logger.sh             # Audit logger installer
 ├── README.md                           # This file
 ├── LOGGING_README.md                   # Logging documentation
 ├── scripts/
 │   ├── sensor-backup.sh                # Daily backup script
-│   ├── sensor-health-monitor.sh        # Service monitoring
+│   ├── check-sensor-health.sh          # Sensor-down / system-down alerts
+│   ├── check-soil-moisture.sh          # Low-moisture alerts
 │   ├── startup-logger.sh               # Boot event logger
 │   └── system-metrics-collector.py     # Pi metrics collector
 ├── systemd/
 │   ├── cloudflared.service             # Cloudflare Tunnel service
 │   ├── sensor-backup.service           # Backup service
 │   ├── sensor-backup.timer             # Backup timer (3 AM daily)
-│   ├── sensor-health-monitor.service   # Health monitor
+│   ├── sensor-health-check.{service,timer}   # Runs check-sensor-health.sh every 10 min
+│   ├── soil-moisture-check.{service,timer}   # Runs check-soil-moisture.sh every 30 min
 │   ├── startup-logger.service          # Boot logger
 │   └── system-metrics-collector.service # Metrics collector
 ├── grafana-config/

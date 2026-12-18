@@ -48,7 +48,6 @@ sudo systemctl stop cloudflared
 sudo systemctl stop power-monitor.timer
 sudo systemctl stop network-monitor.timer
 sudo systemctl stop storage-monitor.timer
-sudo systemctl stop daily-health-report.timer
 echo "✓ Services stopped"
 
 echo ""
@@ -149,7 +148,6 @@ sleep 1
 sudo systemctl start power-monitor.timer
 sudo systemctl start network-monitor.timer
 sudo systemctl start storage-monitor.timer
-sudo systemctl start daily-health-report.timer
 echo "✓ Services restarted"
 
 echo ""

@@ -161,10 +161,15 @@ run interactively on a laptop other than the driver above.
 - **`--dry-run` posts nothing**, so the mock Slack sink captures nothing. Use
   it to inspect the payload the script prints; drop it to see what Slack
   received and to let state files be written.
-- **Rate limiting is per topic and persists on disk.** `check-sensor-health.sh`
-  defaults to one alert per condition per 24h. A second run inside the window
-  exits 0 from `send-slack-alert.sh`'s perspective but reports `Suppressed`.
-  `--clean-state` resets it.
+- **`check-sensor-health.sh` needs two failed checks before it alerts.** The
+  first run of `stale`, `all-down`, `no-data`, `auth-fail` or `influx-down`
+  from a clean state posts nothing and prints `Failed check 1 of 2`; run it
+  again without `--clean-state`, or forward `-- --confirm-checks 1`. After
+  that it is one alert per outage and one reminder per 24h, tracked per sensor
+  in the state dir. `--clean-state` resets it.
+- **`tests/test-alert-state.py`** drives these same mocks through multi-run
+  sequences (outage, recovery, same outage again, Slack down, reminders). Run
+  it after any change to the three alerting scripts; CI does.
 - **Driver state lives in `.claude/skills/run-soil-sensor/.work/`** (gitignored),
   standing in for `/mnt/sensor-data/` on the Pi.
 - **The mock is a subset**, not InfluxDB: `/health`, `/api/v2/write` (204), and
@@ -177,7 +182,7 @@ run interactively on a laptop other than the driver above.
 |---|---|
 | `ERROR: INFLUX_TOKEN not set` when running a script by hand | You skipped the driver's env. Use `driver.py stack` and paste its `export` lines. |
 | `unknown scenario '...'` | `--scenario` typo; the driver lists the valid ones in the error. |
-| Alert expected but nothing captured | Either `--dry-run` is on, or the rate-limit window is still open — add `--clean-state`. |
+| Alert expected but nothing captured | `--dry-run` is on, or it was the first failed health check (run again, or `-- --confirm-checks 1`), or that outage was already alerted (`--clean-state`). |
 | `pio not on PATH` | `pip install platformio` (it lives in the python.org 3.11 framework bin dir here). |
 | `dashboard` reports `CHANGED` unexpectedly | The committed JSON drifted from `sensors-config.json`. Regenerate with `--write` and commit, never hand-edit the generated file. |
 | `live` shows the Pi down | Check the Pi is up before assuming a code problem; `soil.owenmedeiros.com` failing while the Pi answers means the Cloudflare Tunnel, not Grafana. |

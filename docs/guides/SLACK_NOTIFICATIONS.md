@@ -6,8 +6,8 @@ Slack channel via an Incoming Webhook.
 | # | Condition | Checked | Alert frequency |
 |---|-----------|---------|-----------------|
 | 1 | A plant's soil moisture drops below 50% | every 30 min | once per dry-out, reminder every 24h |
-| 2 | A sensor stopped logging | every 10 min | max 1 per day |
-| 3 | The whole system is down | every 10 min | max 1 per day |
+| 2 | A sensor stopped logging | every 10 min | once per outage (after two failed checks), reminder every 24h |
+| 3 | The whole system is down | every 10 min | once per outage (after two failed checks), reminder every 24h |
 
 ## Setup
 
@@ -65,10 +65,15 @@ every 30 minutes:
 * Once it climbs back above **55%** (threshold + `--hysteresis`) the plant is
   re-armed, so the next dry-out alerts immediately.
 
-Readings older than 30 minutes are ignored — a silent sensor is a health
-problem, reported by alert #2, not a dry plant.
+A plant is judged on the **mean of its readings from the last 30 minutes**
+(`--max-age-minutes`), not on the latest one, so a single noisy sample neither
+raises an alert nor re-arms one. A sensor with no reading in that window is
+skipped: a silent sensor is a health problem, reported by alert #2, not a dry
+plant.
 
-Multiple dry plants are combined into a single message.
+Multiple dry plants are combined into a single message. Each plant keeps its
+own 24 hour reminder clock: an alert for one plant does not postpone the
+reminder for another.
 
 **Per-plant thresholds.** A plant that likes it wetter can override the global
 value in `sensors-config.json`:
@@ -87,16 +92,32 @@ The global default is set by `--threshold` in
 A sensor is "down" after 15 minutes of silence (`--alert-minutes`). Both soil
 sensors and the DHT22 climate sensors (`sensor-8`, `sensor-9`) are checked.
 
-The rate-limit topic is derived from the **set** of offline sensors. This means
-a persistent failure is reported once a day, but a *new* sensor failing raises a
-fresh alert immediately instead of being masked by the earlier one:
+Each sensor is tracked on its own, the same way plants are:
+
+* A sensor must be silent on **two checks in a row** (`--confirm-checks`) before
+  it alerts, so one late reading is not an outage. With checks every 10 minutes
+  that is 25 to 35 minutes after its last reading.
+* A sensor that is confirmed down alerts **once, straight away**, even when
+  other sensors are already down. The message lists everything that is down
+  and marks the new one.
+* While anything stays down, one reminder per day (`--rate-limit-seconds`)
+  lists everything that is still down.
+* When a sensor logs again it is announced and its state is cleared. If it
+  fails again an hour later, that is a new outage and alerts again.
 
 | Run | Offline | Result |
 |-----|---------|--------|
-| 1 | sensor-3, sensor-8 | alert sent |
-| 2 | sensor-3, sensor-8 | suppressed (same set, within 24h) |
-| 3 | sensor-3, sensor-5, sensor-8 | **alert sent** (set changed) |
-| 4 | none | "Sensors Recovered" notice |
+| 1 | sensor-3 | nothing yet (first failed check) |
+| 2 | sensor-3 | **alert sent** |
+| 3 | sensor-3 | quiet (already alerted) |
+| 4 | sensor-3, sensor-5 | nothing yet for sensor-5 |
+| 5 | sensor-3, sensor-5 | **alert sent**, sensor-5 marked new |
+| 6 | sensor-5 | "Sensors Recovered" for sensor-3, still down: 1 |
+| 7 | none | "Sensors Recovered", all logging |
+| 8, 9 | sensor-3 | **alert sent** on run 9 (a new outage) |
+
+Before December 2026 the state was keyed on the *set* of offline sensors and
+kept for 24 hours, so run 9 above was silent.
 
 ### 3. The whole system is down
 
@@ -108,8 +129,9 @@ Also `check-sensor-health.sh`. Raised as a **critical** alert when any of:
   router, or power outage
 
 When this fires, the per-sensor list is suppressed: the shared cause is what
-matters. All these causes share one topic, so you get at most one system-down
-message per day.
+matters. Like a sensor outage it must be seen on two checks in a row, alerts
+once, repeats once a day while it lasts, and is followed by a "System
+Recovered" message.
 
 ## Important: the Pi cannot report its own death
 
@@ -193,8 +215,8 @@ show up as a failed unit.
 |------|------|----------|
 | `/mnt/sensor-data/config/slack_webhook_url` | 600 | Slack webhook URL |
 | `/mnt/sensor-data/config/soil-alerts.env` | 600 | `INFLUX_TOKEN`, URLs, `HEARTBEAT_URL` |
-| `/mnt/sensor-data/monitor-state/` | — | Per-plant dry state, offline sensor set |
-| `/mnt/sensor-data/slack-rate-limit/` | — | Rate-limit markers, one file per topic |
+| `/mnt/sensor-data/monitor-state/` | — | `dry-<id>.state` per dry plant, `down-<id>.state` per sensor that is down, `miss-<id>.state` while a failure is unconfirmed, `system-down.state` |
+| `/mnt/sensor-data/slack-rate-limit/` | — | Rate-limit markers for other callers of `send-slack-alert.sh` (the two checks above keep their own state) |
 
 State lives on `/mnt/sensor-data` rather than `/tmp` deliberately: a reboot must
 not reset a 24-hour suppression window, or a boot loop would produce an alert
@@ -206,14 +228,17 @@ storm.
 ```bash
 ./scripts/send-slack-alert.sh --message "test" --no-rate-limit --verbose
 ```
-Exit 1 = config error, 2 = rate limited, 3 = delivery failed after 3 retries.
+Exit 1 = config error, 2 = rate limited, 3 = delivery failed after 3 attempts
+(each attempt gives up after 20 seconds, so a webhook that never answers cannot
+hold a check open).
 
-**Alerts stopped after one message.** Expected for a persistent condition —
-that is the daily rate limit. Confirm with:
+**Alerts stopped after one message.** Expected for a persistent condition: one
+alert, then one reminder a day. The state is in:
 ```bash
-ls -l /mnt/sensor-data/slack-rate-limit/
+ls -l /mnt/sensor-data/monitor-state/
 ```
-Delete a marker file to re-arm that topic immediately.
+Delete a `down-<id>.state` or `dry-<id>.state` file to make that sensor or
+plant alert again on the next check.
 
 **"Sensor Not Logging" for a sensor that is fine.** The sensor may be posting
 under a different `device_id` than the one in `sensors-config.json`. Compare:

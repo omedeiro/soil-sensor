@@ -28,6 +28,10 @@ SyslogIdentifier=soil-moisture-check
 # not a unit failure.
 SuccessExitStatus=0 1
 
+# A oneshot unit has no start timeout by default, so one hung curl would hold
+# this unit in "activating" and its timer would never fire again.
+TimeoutStartSec=300
+
 PrivateTmp=false
 NoNewPrivileges=true
 MemoryMax=128M

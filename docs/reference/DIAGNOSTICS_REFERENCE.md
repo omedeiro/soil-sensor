@@ -259,44 +259,13 @@ rpi_system_metrics cpu_percent=15.2,memory_percent=42.1,disk_percent=38.5,cpu_te
 | `disk_percent`   | < 75%     | 75-90%      | > 90%      |
 | `cpu_temp`       | < 60°C    | 60-70°C     | > 70°C     |
 
-**Critical disk usage (>90%)** triggers health monitor auto-cleanup (removes old backups).
+**Critical disk usage (>90%)** is not cleaned up automatically; `sensor-backup.sh` prunes its own old backups.
 
 ---
 
 ## Health Monitoring & Auto-Recovery
 
-**Service:** `sensor-health-monitor.service`  
-**Interval:** Every 5 minutes  
-**Script:** `/usr/local/bin/sensor-health-monitor.sh`
-
-### Monitored Conditions
-
-#### 1. Disk Space (>90%)
-**Action:** Remove old backups (keep only last 7 days)  
-**Notification:** Slack alert if configured
-
-#### 2. Low RAM (<100MB free)
-**Action:** Restart InfluxDB + Grafana services  
-**Notification:** Slack alert
-
-#### 3. High CPU Temperature (>70°C)
-**Action:** Warning logged (Pi 5 has thermal throttling built-in)  
-**Notification:** Slack alert
-
-#### 4. Service Failures
-**Action:**
-- Attempt service restart (3 attempts with 30s delay)
-- If 3 restarts fail within 10 minutes → trigger full system reboot
-- 24-hour cooldown before next auto-reboot (prevents boot loops)
-
-**State tracking:** `/var/lib/sensor-health-monitor/`
-- `last_reboot` — timestamp of last auto-reboot
-- `failure_count` — consecutive service failures
-
-### Auto-Reboot Safety
-- **Cooldown:** 24 hours minimum between auto-reboots
-- **Failure threshold:** 3 consecutive service failures in 10 minutes
-- **Manual override:** `sudo systemctl restart sensor-health-monitor` resets counters
+`sensor-health-monitor` was removed in December 2026. It was a root service that restarted InfluxDB and Grafana and rebooted the Pi after three failed checks; it counted a full disk or a hot CPU as a failure and kept its 24 hour reboot cooldown in `/var/run`, which a reboot erases, so a full disk meant a reboot loop. Docker's restart policy restarts the containers. Sensor and database outages are reported to Slack by `sensor-health-check.timer` (`rpi-setup/install-health-timers.sh`). If it is still installed on the Pi, run `sudo rpi-setup/remove-legacy-monitors.sh --apply`.
 
 ---
 
@@ -591,11 +560,11 @@ pio device monitor
 # Raspberry Pi services
 journalctl -u influxdb -f
 journalctl -u grafana-server -f
-journalctl -u sensor-health-monitor -f
+journalctl -u sensor-health-check -f
 journalctl -u system-metrics-collector -f
 
 # System metrics
-systemctl status sensor-health-monitor
+systemctl status sensor-health-check.timer soil-moisture-check.timer
 systemctl status system-metrics-collector.timer
 ```
 
@@ -604,7 +573,6 @@ systemctl status system-metrics-collector.timer
 # ESP8266: power cycle or press RESET button
 # Raspberry Pi services:
 sudo systemctl restart influxdb grafana-server
-sudo systemctl restart sensor-health-monitor
 ```
 
 ---

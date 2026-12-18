@@ -305,15 +305,11 @@ fi
 
 log_section "Step 6/8: Installing Monitoring Services"
 
-# Copy health monitor script
-log_info "Installing health monitor..."
-cp scripts/sensor-health-monitor.sh /usr/local/bin/
-chmod +x /usr/local/bin/sensor-health-monitor.sh
-cp systemd/sensor-health-monitor.service /etc/systemd/system/
-
+# sensor-health-monitor (a root loop that restarted services and rebooted the
+# Pi) is no longer installed: its reboot cooldown lived on tmpfs, so every
+# reboot it triggered erased the record that it had just rebooted. Sensor and
+# database outages are reported by install-health-timers.sh instead.
 systemctl daemon-reload
-systemctl enable sensor-health-monitor
-systemctl start sensor-health-monitor
 
 # Install system metrics collector
 log_info "Installing system metrics collector..."
@@ -384,7 +380,6 @@ cat > /mnt/sensor-data/QUICK_REFERENCE.txt <<'EOF'
 ┌─ SERVICES ─────────────────────────────────────────────────────┐
 │ Check status:     sudo systemctl status influxdb              │
 │                   sudo systemctl status grafana-server        │
-│                   sudo systemctl status sensor-health-monitor │
 │ View logs:        journalctl -u influxdb -f                   │
 │ Restart:          sudo systemctl restart influxdb             │
 └────────────────────────────────────────────────────────────────┘
@@ -425,7 +420,6 @@ echo ""
 echo "System Status:"
 echo "  InfluxDB:         $(systemctl is-active influxdb)"
 echo "  Grafana:          $(systemctl is-active grafana-server)"
-echo "  Health Monitor:   $(systemctl is-active sensor-health-monitor)"
 echo "  Metrics Collector: $(systemctl is-active system-metrics-collector.timer)"
 echo "  Backup Timer:     $(systemctl is-active sensor-backup.timer)"
 echo ""

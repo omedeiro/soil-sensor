@@ -83,7 +83,8 @@ If the ESP8266 is offline, check for the `SoilSensor-Setup` AP and reconfigure W
 - `install-cloudflare-tunnel.sh` — Cloudflare Tunnel setup for public access
 - `configure-grafana-anonymous.sh` — Configure Grafana for anonymous viewing
 - `install-logging.sh` — enhanced startup/health logging
-- `install-sensor-monitoring.sh` — sensor offline health checks
+- `install-health-timers.sh` — Slack alerts: sensor down, system down, low moisture
+- `remove-legacy-monitors.sh` — removes retired monitors (`sensor-health-monitor`, `daily-health-report`) still installed on the Pi
 - `install-panel-health-monitor.sh` — Grafana panel health monitor
 - `systemd/` — service files for health monitor, backup timer
 - `scripts/` — health monitor and backup bash scripts

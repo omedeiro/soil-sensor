@@ -46,11 +46,12 @@ ssh omedeiro@10.128.198.28 'curl -s -XPOST "http://localhost:8086/api/v2/query?o
 **2. Automated monitoring (recommended):**
 ```bash
 ssh omedeiro@10.128.198.28
-cd ~/rpi-setup
-./install-sensor-monitoring.sh
+cd ~/soil-sensor/rpi-setup
+./install-health-timers.sh
 # Installs:
 # - Health check script (runs every 10 minutes)
-# - Alerts when sensor offline for 15+ minutes
+# - Slack alert when a sensor is silent 15+ minutes on two checks in a row,
+#   once per outage, with a daily reminder while it lasts
 # - Logs to system journal
 
 systemctl status sensor-health-check.timer

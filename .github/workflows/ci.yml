@@ -95,6 +95,14 @@ jobs:
       - name: Flash script tests
         run: ./tests/test-flash-fleet.sh
 
+      # The three alerting scripts against a mock InfluxDB and Slack, several
+      # runs in a row: which run alerts, which stays quiet, what a recovery clears.
+      - name: Alert state tests
+        run: ./tests/test-alert-state.py
+
+      - name: Legacy monitor removal tests
+        run: ./tests/test-remove-legacy-monitors.sh
+
       - name: Python syntax
         run: |
           status=0
