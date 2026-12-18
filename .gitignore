@@ -42,6 +42,7 @@ firmware/src/secrets.h
 
 # The secret *scanner* is not a secret — the *secret* pattern above catches it
 !scripts/check-secrets.sh
+!tests/test-check-secrets.sh
 
 # Local backups (may contain secrets/data — never commit)
 *.backup
