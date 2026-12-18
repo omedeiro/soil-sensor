@@ -12,7 +12,7 @@ services:
     # deliver a different binary later. InfluxDB migrates influxd.bolt to the
     # running binary's schema on startup and that migration is ONE-WAY.
     # Bump deliberately, with a fresh backup of /mnt/sensor-data/influxdb/data.
-    image: influxdb:2.7.12@sha256:b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2
+    image: influxdb:2.10.3@sha256:93e3e123c9253a72b57fa67f9bef24ed2705969fee860bbd72623f8750cc87df
     restart: unless-stopped
     ports:
       # MUST stay bound to 0.0.0.0 — the ESP8266 sensors write to this port
