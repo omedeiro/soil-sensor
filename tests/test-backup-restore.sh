@@ -230,10 +230,27 @@ if command -v restic >/dev/null 2>&1; then
     backup RESTIC_REPOSITORY="/proc/cannot-create-a-repository-here" RESTIC_PASSWORD_FILE="$WORK/restic.pass"
     expect "unreachable repository: exits 1 and alerts" '[ "$RC" -eq 1 ] && grep -q "FAILED.*repository" "$WORK/alerts.log"'
 
+    # A stand-in restic that fails at once: how long the real one retries an
+    # unreachable server depends on its version (up to 15 minutes), and this
+    # case is about what the script prints, not about restic.
+    mkdir -p "$WORK/failing-restic"
+    printf '#!/bin/bash\nexit 1\n' > "$WORK/failing-restic/restic"
+    chmod +x "$WORK/failing-restic/restic"
     : > "$WORK/alerts.log"
-    backup RESTIC_REPOSITORY="rest:http://someone:sample-login@127.0.0.1:1/repo" RESTIC_PASSWORD_FILE="$WORK/restic.pass"
+    backup PATH="$WORK/failing-restic:$PATH" \
+        RESTIC_REPOSITORY="rest:http://someone:sample-login@127.0.0.1:1/repo" RESTIC_PASSWORD_FILE="$WORK/restic.pass"
     expect "a login in the repository URL stays out of the log and the alert" \
         '[ "$RC" -eq 1 ] && grep -q "127.0.0.1:1/repo" "$WORK/alerts.log" && ! grep -q "sample-login" "$WORK/alerts.log" && ! grep -q "sample-login" <<< "$OUT"'
+
+    # Newer restic versions retry an unreachable server for minutes. The
+    # script must give up and alert instead of waiting with them.
+    printf '#!/bin/bash\nsleep 60\n' > "$WORK/failing-restic/restic"
+    : > "$WORK/alerts.log"
+    STARTED=$(date +%s)
+    backup PATH="$WORK/failing-restic:$PATH" RESTIC_PROBE_TIMEOUT=1 \
+        RESTIC_REPOSITORY="$WORK/offsite" RESTIC_PASSWORD_FILE="$WORK/restic.pass"
+    expect "a restic that never answers: gives up, exits 1 and alerts" \
+        '[ "$RC" -eq 1 ] && grep -q "FAILED.*repository" "$WORK/alerts.log" && [ $(($(date +%s) - STARTED)) -lt 30 ]'
 elif [ -n "${REQUIRE_RESTIC:-}" ]; then
     bad "restic is not installed and REQUIRE_RESTIC is set"
 else

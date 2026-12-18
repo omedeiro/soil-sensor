@@ -52,6 +52,8 @@ INFLUX_ORG="${INFLUX_ORG:-soil-monitoring}"
 INFLUX_BUCKET="${INFLUX_BUCKET:-sensor-readings}"
 INFLUX_HOST="${INFLUX_HOST:-http://localhost:8086}"
 RETENTION_DAYS="${RETENTION_DAYS:-30}"
+RESTIC_PROBE_TIMEOUT="${RESTIC_PROBE_TIMEOUT:-120}"      # seconds: is the repository there?
+RESTIC_BACKUP_TIMEOUT="${RESTIC_BACKUP_TIMEOUT:-2400}"   # seconds: the upload itself
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
 # Files outside CONFIG_DIR and Grafana that a rebuild needs. Missing ones are
@@ -262,16 +264,20 @@ if [ -n "${RESTIC_REPOSITORY:-}" ]; then
     log "Copying to the off-device repository..."
     # First run: create the repository. "cat config" is restic's own test for
     # whether one exists.
-    if ! restic cat config >/dev/null 2>&1; then
-        restic init >/dev/null 2>&1 \
+    #
+    # Every restic call has a time limit. Recent versions keep retrying an
+    # unreachable server for a long time, and the failure alert below must go
+    # out before systemd's TimeoutStartSec (3600 s) kills the unit silently.
+    if ! timeout "$RESTIC_PROBE_TIMEOUT" restic cat config >/dev/null 2>&1; then
+        timeout "$RESTIC_PROBE_TIMEOUT" restic init >/dev/null 2>&1 \
             || fail "Off-device repository is unreachable or could not be created ($REPO_LABEL)"
         log "  created a new restic repository"
     fi
-    restic backup --quiet --tag soil-sensor "$TARGET" "$ARCHIVE" 2>&1 \
-        || fail "Off-device copy failed (restic backup to $REPO_LABEL). The local backup $TARGET is intact."
+    timeout "$RESTIC_BACKUP_TIMEOUT" restic backup --quiet --tag soil-sensor "$TARGET" "$ARCHIVE" 2>&1 \
+        || fail "Off-device copy failed or timed out (restic backup to $REPO_LABEL). The local backup $TARGET is intact."
     # Thinning is best effort: a failure here leaves extra snapshots, not a
     # missing backup.
-    restic forget --quiet --tag soil-sensor --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune \
+    timeout 600 restic forget --quiet --tag soil-sensor --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune \
         >/dev/null 2>&1 || log "⚠ restic forget/prune failed (non-fatal)"
     OFFSITE="$REPO_LABEL"
     log "✓ Off-device copy complete"
