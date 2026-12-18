@@ -29,24 +29,10 @@ echo "✅ Moved to /mnt/sensor-data/grafana/dashboards/"
 echo ""
 
 echo "Step 3: Importing to Grafana via API..."
-ssh "$PI_HOST" "cat /mnt/sensor-data/grafana/dashboards/$DASHBOARD_FILE | python3 -c \"
-import sys, json
-dashboard = json.load(sys.stdin)
-wrapper = {
-  'dashboard': dashboard,
-  'overwrite': True
-}
-print(json.dumps(wrapper))
-\" | curl -s -X POST -u admin:admin \
-  -H 'Content-Type: application/json' \
-  -d @- \
-  http://localhost:3000/api/dashboards/db" > /tmp/grafana-response.json
-
-echo "✅ Imported to Grafana"
-echo ""
-
-# Check response
-if grep -q '"status":"success"' /tmp/grafana-response.json; then
+# The shared upload script does the import and reads the Grafana credentials
+# from /mnt/sensor-data/config/panel-health.env on the Pi (no password here).
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if (cd "$REPO_ROOT" && ./scripts/upload-dashboard-to-pi.sh "$DASHBOARD_FILE"); then
   echo "✅ Dashboard successfully deployed!"
   echo ""
   echo "🌐 View at: https://soil.owenmedeiros.com"
@@ -58,8 +44,6 @@ if grep -q '"status":"success"' /tmp/grafana-response.json; then
   echo "  • Display time since last watered for each plant"
   echo "  • Visualize watering patterns by day/hour"
 else
-  echo "⚠️  Import may have issues. Check Grafana UI."
-  cat /tmp/grafana-response.json
+  echo "⚠️  Import failed. See the message above."
+  exit 1
 fi
-
-rm -f /tmp/grafana-response.json

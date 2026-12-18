@@ -3,9 +3,12 @@
 # Uses the proven /api/dashboards/db endpoint (same as upload-dashboard-to-pi.sh)
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-GRAFANA_URL="http://10.128.198.28:3000"
-GRAFANA_USER="admin"
-GRAFANA_PASS="admin"
+GRAFANA_URL="${GRAFANA_URL:-http://10.128.198.28:3000}"
+
+# Credentials come from the environment or panel-health.env; never a default.
+# shellcheck source=../scripts/lib/grafana-auth.sh
+. "$SCRIPT_DIR/../scripts/lib/grafana-auth.sh"
+grafana_auth_load || exit 1
 
 # Dashboard files to import
 DASHBOARDS=(
@@ -36,7 +39,7 @@ for dashboard in "${DASHBOARDS[@]}"; do
 
   response=$(curl -s -X POST \
     -H "Content-Type: application/json" \
-    -u "$GRAFANA_USER:$GRAFANA_PASS" \
+    -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
     -d "$payload" \
     "$GRAFANA_URL/api/dashboards/db")
 

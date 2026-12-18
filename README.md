@@ -71,12 +71,14 @@ soil-sensor/
 ├── influx-schema.json            # ← InfluxDB measurements/tags/fields, as written by the code
 ├── AGENTS.md                     # Agent instructions & technical reference
 ├── README.md                     # This file
-├── .github/workflows/ci.yml      # CI: dashboards, shell/python, secrets, firmware build
+├── .github/workflows/ci.yml      # CI: dashboards, shell/python, secrets, gitleaks, firmware build
+├── .gitleaks.toml                # gitleaks rules and placeholder allowlist
 ├── scripts/                      # Dashboard generation & deployment tools
 │   ├── generate-dashboard.py     # Auto-generate Grafana dashboard from config
 │   ├── validate-config.py        # Validate sensors-config.json before generation
 │   ├── check-no-data-panels.py   # Static "No Data" panel check (runs in CI)
 │   ├── check-secrets.sh          # Committed-secret scan (runs in CI)
+│   ├── lib/grafana-auth.sh       # Grafana login for scripts: environment or panel-health.env, no default
 │   ├── run-ci-checks.sh          # Run every CI check locally
 │   ├── upload-dashboard-to-pi.sh # Deploy dashboard to Grafana on Pi
 │   ├── bump-version.sh           # Version bump automation
@@ -393,7 +395,7 @@ scp grafana-dashboards/*.json pi@<pi-ip>:/mnt/sensor-data/grafana/dashboards/
 
 **Manual (via API):**
 ```bash
-curl -X POST -u admin:admin \
+curl -X POST -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   -H 'Content-Type: application/json' \
   -d @grafana-dashboards/soil-moisture-main.json \
   http://<pi-ip>:3000/api/dashboards/db
@@ -535,7 +537,8 @@ Nothing in CI talks to the Pi — all of it works on the repository alone.
 |-----|----------------|
 | **Dashboards** | `sensors-config.json` validates; every tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match what `generate-dashboard.py` produces; no panel would render "No Data"; the panel checker's own self-test |
 | **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, the flash script's offline tests (`tests/test-flash-fleet.sh`), every `.py` compiles |
-| **Secret scan** | no InfluxDB token, Slack webhook, inline systemd secret, or private key in tracked files |
+| **Secret scan** | no InfluxDB token, Slack webhook, inline systemd secret, private key, firmware credential, literal `user:password` or admin password in tracked files |
+| **Gitleaks** | the same question asked of every commit a pull request adds, so a secret that is committed and then removed is still caught |
 | **Firmware** | the host unit tests pass (`pio test -e native`), and the ESP8266 firmware compiles against `secrets.h.example` as both a soil and a climate build |
 
 Run the same checks before pushing:

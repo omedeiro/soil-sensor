@@ -341,7 +341,7 @@ Estimated time: 10 minutes
 
 ```bash
 # Open Grafana: http://<pi-ip>:3000
-# Login: admin / admin (change password if prompted)
+# Log in as admin with your Grafana password (a rebuilt Grafana starts on the factory one: change it)
 
 # Navigate to: Dashboards → Browse
 # You should see:

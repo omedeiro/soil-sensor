@@ -138,6 +138,19 @@ check_python_syntax() {
     return $rc
 }
 
+check_gitleaks() {
+    if ! command -v gitleaks > /dev/null 2>&1; then
+        echo "  gitleaks not installed — skipping (CI runs it)"
+        return 0
+    fi
+    # Working tree, then whatever this branch adds on top of main.
+    gitleaks dir . --config .gitleaks.toml --no-banner --redact=100 || return 1
+    if git rev-parse --verify --quiet origin/main > /dev/null; then
+        gitleaks git . --config .gitleaks.toml --no-banner --redact=100 \
+            --log-opts="origin/main..HEAD" || return 1
+    fi
+}
+
 # ── Firmware ─────────────────────────────────────────────────────────────────
 
 check_firmware_tests() {
@@ -165,6 +178,8 @@ run_check "ShellCheck"                        check_shellcheck
 run_check "Flash script tests"                ./tests/test-flash-fleet.sh
 run_check "Python syntax"                     check_python_syntax
 run_check "No committed secrets"              ./scripts/check-secrets.sh
+run_check "Secret check self-test"            ./tests/test-check-secrets.sh
+run_check "Gitleaks"                          check_gitleaks
 
 if [ "$WITH_FIRMWARE" -eq 1 ]; then
     if command -v pio > /dev/null 2>&1; then

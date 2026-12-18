@@ -93,6 +93,15 @@ Found in the December 2026 code review. None of these show up while WiFi and Inf
 - **`tests/test_last_updated.sh`** — had a second hardcoded InfluxDB token; it now requires `INFLUX_TOKEN` in the environment, like `test_influx_write.sh`
 - **Both tokens are still in git history and must be rotated in InfluxDB.** `scripts/check-secrets.sh` now fails CI if either pattern comes back
 
+#### No Passwords in a Public Repo
+- **`rpi-setup/RECOVERY.md` no longer shows the InfluxDB first-run password** — the rebuild steps printed it twice; they now say to choose a new one. **The old value is still in git history, and this repository is public: if the running InfluxDB still uses it, change it.** Removing a value from the latest commit does not un-publish it
+- **Removed `docs/reference/snapshots.txt`, `docs/reference/SNAPSHOTS.md` and `scripts/create-snapshots.sh`** — the first two published the view keys and delete keys of two never-expiring Grafana snapshots; the script wrote more of them next to itself with a hardcoded login. Those two snapshots should be deleted in Grafana (Dashboards → Snapshots)
+- **No script falls back to Grafana's factory login any more** — ten scripts and config files carried `admin`/`admin` as a literal or a default, so every one of them would have broken the day the password was changed, which is a reason never to change it. Scripts now take the login from `scripts/lib/grafana-auth.sh`: `GRAFANA_USER`/`GRAFANA_PASSWORD` in the environment, else the same keys in `/mnt/sensor-data/config/panel-health.env`, else a clear error. `GRAFANA_PASS` is still accepted. `upload-dashboard-to-pi.sh` reads the env file on the Pi, and `deploy-watering-dashboard.sh` imports through it instead of carrying its own copy of the login. `install-panel-health-monitor.sh` asks for the password without echoing it and has no default
+- **`rpi-setup/grafana-config/grafana.ini.override`** — the `admin_user`/`admin_password` lines are gone; Grafana only reads them when it first creates its database
+- **Docs and skills** — every curl example that passed the factory login as a literal now reads `-u "$GRAFANA_USER:$GRAFANA_PASSWORD"`; `AGENTS.md` no longer names the home WiFi networks
+- **`scripts/check-secrets.sh` knows seven more shapes** — firmware `WIFI_PASSWORD`/`OTA_PASSWORD`/`INFLUX_TOKEN` defines that are not placeholders, a literal `user:password` on a curl command, a Grafana admin password or default, InfluxDB first-run credentials, Grafana/Slack/GitHub/Cloudflare-tunnel tokens, and PKCS#8 private keys. `tests/test-check-secrets.sh` (new, 32 cases) proves each rule fires and each documented placeholder passes
+- **Gitleaks in CI** — new job, pinned to 8.21.2 with a checksum, configured by `.gitleaks.toml`. It scans the working tree and the commits a pull request or push adds, so a secret that is committed and then removed again is caught before it reaches `main`. It does not scan the old history, which is handled by rotating what is in it
+
 ---
 
 ## [2.14.0] - 2026-08-23

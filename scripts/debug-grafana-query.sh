@@ -12,8 +12,8 @@ set -euo pipefail
 
 # Configuration
 GRAFANA_URL="${GRAFANA_URL:-http://10.128.198.28:3000}"
-GRAFANA_USER="${GRAFANA_USER:-admin}"
-GRAFANA_PASSWORD="${GRAFANA_PASSWORD:-admin}"
+GRAFANA_USER="${GRAFANA_USER:-}"
+GRAFANA_PASSWORD="${GRAFANA_PASSWORD:-}"
 INFLUX_URL="${INFLUX_URL:-http://10.128.198.28:8086}"
 INFLUX_ORG="${INFLUX_ORG:-soil-monitoring}"
 INFLUX_BUCKET="${INFLUX_BUCKET:-sensor-readings}"
@@ -58,7 +58,7 @@ CONFIGURATION:
     Set via environment variables:
       GRAFANA_URL      (default: http://10.128.198.28:3000)
       GRAFANA_USER     (default: admin)
-      GRAFANA_PASSWORD (default: admin)
+      GRAFANA_PASSWORD (required with --dashboard; no default)
       INFLUX_URL       (default: http://10.128.198.28:8086)
       INFLUX_TOKEN     (required)
 EOF
@@ -104,6 +104,13 @@ fi
 if [[ -z "$CUSTOM_QUERY" ]] && [[ -z "$DASHBOARD_UID" || -z "$PANEL_ID" ]]; then
     echo -e "${RED}ERROR: Must specify either --query or both --dashboard and --panel${RESET}"
     usage
+fi
+
+# Only the dashboard lookup talks to Grafana; --query goes straight to InfluxDB.
+if [[ -z "$CUSTOM_QUERY" ]]; then
+    # shellcheck source=lib/grafana-auth.sh
+    . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/grafana-auth.sh"
+    grafana_auth_load || exit 1
 fi
 
 # Function to fetch dashboard JSON

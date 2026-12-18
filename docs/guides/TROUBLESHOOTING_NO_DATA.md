@@ -461,14 +461,14 @@ curl -XPOST "http://10.128.198.28:8086/api/v2/query?org=soil-monitoring" \
 
 ```bash
 # List all dashboards
-curl -u admin:admin http://10.128.198.28:3000/api/search?type=dash-db
+curl -u "$GRAFANA_USER:$GRAFANA_PASSWORD" http://10.128.198.28:3000/api/search?type=dash-db
 
 # Get dashboard JSON
-curl -u admin:admin \
+curl -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   http://10.128.198.28:3000/api/dashboards/uid/soil-moisture-main-v2
 
 # Test datasource
-curl -u admin:admin -X POST \
+curl -u "$GRAFANA_USER:$GRAFANA_PASSWORD" -X POST \
   http://10.128.198.28:3000/api/datasources/cflk0i2e2nwu8d/health
 ```
 

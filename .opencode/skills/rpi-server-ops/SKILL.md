@@ -29,7 +29,7 @@ sudo ./install.sh          # installs InfluxDB, Grafana, systemd services
 - Generate **read** token for Grafana
 
 ## Grafana Configuration (one-time)
-- Open `http://<pi-ip>:3000` (admin/admin)
+- Open `http://<pi-ip>:3000` (log in as `admin`; a brand-new Grafana starts on the factory password, change it at first login)
 - Add InfluxDB data source (Flux, localhost:8086)
 - Import dashboards from `grafana-dashboards/` (see `grafana-dashboard-config` skill)
 
