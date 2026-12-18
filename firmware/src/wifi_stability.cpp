@@ -156,7 +156,12 @@ void WiFiStabilityManager::loop() {
     // Only run reconnection logic if disconnected
     // Use IP fallback for ESP8266 revisions that return non-standard status codes
     if (!(WIFI_IS_CONNECTED())) {
-        if (!isReconnecting && millis() >= nextReconnectTime) {
+        // Retry on every backoff tick until reconnected. (This used to also
+        // require !isReconnecting, which is only cleared after 5 minutes of a
+        // STABLE connection - so after a drop it made exactly one attempt,
+        // never reached MAX_RECONNECT_ATTEMPTS, and never restarted. A board
+        // whose SDK got stuck on "no AP found" stayed offline indefinitely.)
+        if ((long)(millis() - nextReconnectTime) >= 0) {
             attemptReconnect();
         }
     } else {
@@ -185,7 +190,12 @@ void WiFiStabilityManager::attemptReconnect() {
     // Check if too many consecutive failures
     if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
         Serial.println(F("  ⚠️  Too many failed attempts - forcing full WiFi reset"));
-        WiFi.disconnect();
+        // disconnect() with no arguments also ERASES the saved credentials
+        // (eraseCredentials defaults to true in ESP8266 core 3.x). On a board
+        // set up through the portal that turns a long router outage, or a
+        // replug at the edge of range, into a board that can never rejoin
+        // without being set up again. Keep them.
+        WiFi.disconnect(false, false);
         delay(1000);
         ESP.restart();  // Nuclear option: full restart
     }
@@ -193,6 +203,10 @@ void WiFiStabilityManager::attemptReconnect() {
     // Attempt reconnection. WiFi.reconnect() relies on SDK-stored credentials,
     // which may be absent; prefer an explicit begin() when credentials are
     // hardcoded so reconnection always has something to connect to.
+    // Stop the SDK's own retry first: begin() only calls
+    // wifi_station_connect(), which does not restart a join already in
+    // progress, so without this the attempt can be a no-op.
+    WiFi.disconnect(false, false);  // keep the saved credentials
     if (strlen(WIFI_SSID) > 0) {
         WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     } else {

@@ -58,7 +58,7 @@ diagnosing WiFi issues remotely.
 
 - WiFi stability manager is always enabled and always initialized at boot, even
   if WiFi wasn't available (automatic reconnection with exponential backoff 5s → 60s,
-  full `ESP.restart()` after 10 failed attempts)
+  full `ESP.restart()` after 6 failed attempts, about 3 min)
 - **DHCP only** (`USE_STATIC_IP false`). Do not re-enable static IP: with a
   static IP, `WiFi.localIP().isSet()` reads true without a real association,
   so the device can "think it's connected forever" after a power cycle and
@@ -134,12 +134,12 @@ down at boot it retries in the background (backoff 5s→60s) and restarts after
 
 **WiFi reconnection flow:**
 - Automatic reconnection with exponential backoff: 5s → 10s → 30s → 60s
-- After 10 failed attempts, ESP8266 performs full restart
+- After 6 failed attempts (about 3 min), ESP8266 performs full restart
 - Backoff resets after 5 minutes of stable connection
 - Queued readings automatically drained when connection restored
 
 **Critical failure (restart required):**
-- `⚠️ 10 reconnection attempts failed - restarting ESP8266` — full restart initiated
+- `⚠️  Too many failed attempts - forcing full WiFi reset` — full restart initiated
 
 ## Multi-Sensor Setup (5-10 sensors supported)
 

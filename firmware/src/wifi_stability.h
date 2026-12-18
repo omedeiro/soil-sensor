@@ -65,7 +65,7 @@ private:
     static const unsigned long MIN_RECONNECT_DELAY = 5000;   // 5 seconds
     static const unsigned long MAX_RECONNECT_DELAY = 60000;  // 60 seconds
     static const unsigned long STABLE_CONNECTION_TIME = 300000; // 5 minutes
-    static const uint16_t MAX_RECONNECT_ATTEMPTS = 10;
+    static const uint16_t MAX_RECONNECT_ATTEMPTS = 6;  // ~3 min of backoff, then restart
 };
 
 #endif // WIFI_STABILITY_H
