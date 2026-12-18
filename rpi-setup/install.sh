@@ -279,7 +279,7 @@ sed -i "s|^;provisioning = .*|provisioning = /mnt/sensor-data/grafana/provisioni
 
 # Copy provisioning configuration
 log_info "Setting up Grafana provisioning..."
-cp -r grafana-provisioning/* /mnt/sensor-data/grafana/provisioning/
+cp -R grafana-provisioning/* /mnt/sensor-data/grafana/provisioning/
 chown -R grafana:grafana /mnt/sensor-data/grafana/provisioning
 
 # Copy dashboard JSON files
@@ -354,7 +354,7 @@ pip3 install requests influxdb-client psutil --break-system-packages
 
 # Copy documentation
 log_info "Copying documentation..."
-cp -r ../docs/* /mnt/sensor-data/docs/ 2>/dev/null || true
+cp -R ../docs/* /mnt/sensor-data/docs/ 2>/dev/null || true
 
 # Create quick reference
 cat > /mnt/sensor-data/QUICK_REFERENCE.txt <<'EOF'

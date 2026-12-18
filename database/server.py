@@ -4,12 +4,12 @@ Simple database server for soil moisture monitoring system
 Receives readings from ESP8266 via HTTP POST and stores in SQLite
 """
 
-from flask import Flask, request, jsonify, render_template_string
-from flask_cors import CORS
+import os
 import sqlite3
 import time
-from datetime import datetime
-import os
+
+from flask import Flask, jsonify, request
+from flask_cors import CORS
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for web dashboard access

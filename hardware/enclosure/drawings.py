@@ -5,18 +5,18 @@ the climate housing. Needs cadquery, numpy, matplotlib.
 
 Run:  python drawings.py      → out/drawing_*.png, out/view_*.png, printability report
 """
-import numpy as np
 import cadquery as cq
 import matplotlib
+import numpy as np
+
 matplotlib.use("Agg")
+import climate_housing as m
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection, PolyCollection
 from OCP.BRepLib import BRepLib
 from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
 from OCP.HLRAlgo import HLRAlgo_Projector
 from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
-
-import climate_housing as m
 
 INK, DIM, HID = "#16212B", "#1F5F8B", "#9AA3AB"
 FILL = {"housing": "#E9B58F", "board": "#8FB4CF", "sensor": "#CFCFC6"}
@@ -263,7 +263,7 @@ def sheet_lid(base, lid):
 
 def sheet_assembly(base, lid, board, sensor):
     fig, ax = sheet(10, 7.4, (-24, 182), (-12, 140.5))
-    t, wl, fl = m.WALL, m.W, m.FLOOR
+    t, fl = m.WALL, m.FLOOR
     parts = [(base, FILL["housing"]), (lid, FILL["housing"]),
              (board, FILL["board"]), (sensor, FILL["sensor"])]
 

@@ -141,7 +141,7 @@ fi
 # Check recent write activity
 if [ -f "/sys/block/sda/stat" ]; then
     # Format: reads, reads_merged, sectors_read, time_reading, writes, writes_merged, sectors_written, time_writing, ...
-    STATS=($(cat /sys/block/sda/stat))
+    read -r -a STATS < /sys/block/sda/stat
     WRITES=${STATS[4]}
     SECTORS_WRITTEN=${STATS[6]}
     WRITE_TIME=${STATS[7]}

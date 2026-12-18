@@ -181,13 +181,13 @@ suggest_fixes() {
         echo "  → Verify bucket exists: influx bucket list --org $INFLUX_ORG"
         echo ""
         
-    elif echo "$error_response" | grep -q "measurement not found"; then
+    elif grep -q "measurement not found" <<< "$error_response"; then
         echo "• Measurement does not exist"
         echo "  → Check available measurements:"
         echo "    from(bucket: \"$INFLUX_BUCKET\") |> range(start: -1d) |> group() |> distinct(column: \"_measurement\")"
         echo ""
         
-    elif echo "$error_response" | grep -q "field not found"; then
+    elif grep -q "field not found" <<< "$error_response"; then
         echo "• Field does not exist in measurement"
         echo "  → Check available fields:"
         echo "    from(bucket: \"$INFLUX_BUCKET\") |> range(start: -1d) |> group() |> distinct(column: \"_field\")"
@@ -195,14 +195,14 @@ suggest_fixes() {
     fi
     
     # Generic suggestions based on query content
-    if echo "$query" | grep -q "device_id"; then
+    if grep -q "device_id" <<< "$query"; then
         echo "• Verify device_id exists in InfluxDB:"
         echo "  → List all device IDs:"
         echo "    from(bucket: \"$INFLUX_BUCKET\") |> range(start: -1d) |> keep(columns: [\"device_id\"]) |> distinct(column: \"device_id\")"
         echo ""
     fi
     
-    if echo "$query" | grep -qE "range\(start: -[0-9]+[mh]\)"; then
+    if grep -qE "range\(start: -[0-9]+[mh]\)" <<< "$query"; then
         echo "• Time range might be too narrow"
         echo "  → Try expanding to -24h or -7d"
         echo ""

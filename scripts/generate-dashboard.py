@@ -39,7 +39,7 @@ TREND_MIN_INTERVAL = "5m"
 def load_config():
     """Load the centralized sensor configuration."""
     config_file = Path(__file__).parent / "sensors-config.json"
-    with open(config_file, 'r') as f:
+    with open(config_file) as f:
         return json.load(f)
 
 
@@ -1258,7 +1258,7 @@ def main():
     # Run validation first
     print("Validating configuration...")
     result = subprocess.run([sys.executable, Path(__file__).parent / "validate-config.py"], 
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, check=False)
     
     if result.returncode != 0:
         print(result.stdout)
@@ -1288,14 +1288,14 @@ def main():
             json.dump(dashboard, f, indent=2)
 
     print("✓ Dashboards generated successfully!")
-    print(f"\nSensors configured:")
+    print("\nSensors configured:")
     for sensor in config['sensors']:
         print(f"  - {sensor['id']}: {sensor['plant']} ({sensor['location']})")
     
-    print(f"\nTo upload the main dashboard to Grafana, run:")
-    print(f"  ./upload-dashboard-to-pi.sh")
-    print(f"To upload every dashboard, run:")
-    print(f"  ../grafana-dashboards/import-all-dashboards.sh")
+    print("\nTo upload the main dashboard to Grafana, run:")
+    print("  ./upload-dashboard-to-pi.sh")
+    print("To upload every dashboard, run:")
+    print("  ../grafana-dashboards/import-all-dashboards.sh")
 
 
 if __name__ == "__main__":

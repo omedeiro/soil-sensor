@@ -221,10 +221,11 @@ def balanced(query):
 def check_query(query, context, schema, buckets, device_ids, variables):
     """Return findings for one target's Flux query."""
     findings = []
-    add = lambda rule, message, severity=ERROR: findings.append(
-        Finding(context["dashboard"], context["panel_id"], context["panel_title"],
-                rule, message, severity, context.get("ref_id"))
-    )
+    def add(rule, message, severity=ERROR):
+        findings.append(
+            Finding(context["dashboard"], context["panel_id"], context["panel_title"],
+                    rule, message, severity, context.get("ref_id"))
+        )
 
     problem = balanced(query)
     if problem:

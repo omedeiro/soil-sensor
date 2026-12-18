@@ -327,7 +327,7 @@ def script_env(base: str, workdir: Path) -> dict:
 def run_script(path: Path, args: list[str], env: dict) -> subprocess.CompletedProcess:
     print(f"{DIM}$ {path.relative_to(REPO)} {' '.join(args)}{X}")
     p = subprocess.run([str(path), *args], env=env, cwd=str(REPO),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)
     sys.stdout.write(p.stdout)
     if p.stderr.strip():
         sys.stdout.write(f"{DIM}{p.stderr}{X}")
@@ -423,7 +423,7 @@ def panel_inventory(path: Path) -> list[str]:
 def cmd_dashboard(a) -> int:
     hdr("validate-config.py")
     v = subprocess.run([sys.executable, str(SCRIPTS / "validate-config.py")],
-                       capture_output=True, text=True, cwd=str(REPO))
+                       capture_output=True, text=True, cwd=str(REPO), check=False)
     sys.stdout.write(v.stdout + v.stderr)
     if v.returncode != 0:
         print(f"{R}config invalid — stopping{X}")
@@ -436,7 +436,7 @@ def cmd_dashboard(a) -> int:
 
     hdr("generate-dashboard.py")
     g = subprocess.run([sys.executable, str(SCRIPTS / "generate-dashboard.py")],
-                       capture_output=True, text=True, cwd=str(REPO))
+                       capture_output=True, text=True, cwd=str(REPO), check=False)
     sys.stdout.write(g.stdout + g.stderr)
     if g.returncode != 0:
         if backup is not None:
@@ -479,7 +479,7 @@ def cmd_firmware(a) -> int:
         print(f"{R}pio not on PATH — pip install platformio{X}")
         return 127
     hdr(f"pio run -e {a.env}")
-    p = subprocess.run([pio, "run", "-e", a.env], cwd=str(REPO / "firmware"))
+    p = subprocess.run([pio, "run", "-e", a.env], cwd=str(REPO / "firmware"), check=False)
     return p.returncode
 
 
@@ -495,7 +495,7 @@ def probe(label: str, url: str, timeout=8) -> bool:
     """
     p = subprocess.run(
         ["curl", "-s", "--max-time", str(timeout), "-w", "\n%{http_code}", url],
-        capture_output=True, text=True)
+        capture_output=True, text=True, check=False)
     if p.returncode != 0:
         print(f"  {R}✗{X} {label}: curl rc={p.returncode} {p.stderr.strip()}")
         return False

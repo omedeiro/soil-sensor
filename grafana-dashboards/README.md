@@ -1,6 +1,6 @@
 # Grafana Dashboards Guide
 
-8 production-ready dashboards for the Soil Moisture Monitoring System (v2.11.2).
+8 production-ready dashboards for the Soil Moisture Monitoring System.
 
 All dashboards feature:
 - **High-contrast color scheme** per sensor (7 distinct colors for easy identification)
