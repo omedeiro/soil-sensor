@@ -104,6 +104,10 @@ soil-sensor/
 │       ├── diagnostics.h/.cpp    # Event tracking (crash, WiFi, errors)
 │       ├── data_logger.h/.cpp    # In-RAM ring buffer
 │       └── web_server.h/.cpp     # Local HTTP server (optional)
+├── site/                         # Standalone monitoring site (no Grafana needed), see site/README.md
+│   ├── server.py                 # Reads InfluxDB with fixed queries, serves the page and a small JSON API
+│   ├── static/                   # The page: plants, history, waterings, climate, system
+│   └── install.sh                # Run it on the Pi as a user-level service (no sudo)
 ├── grafana-dashboards/
 │   ├── soil-moisture-main.json   # Main overview, status card + trace per plant (auto-generated, don't edit)
 │   ├── sensor-explorer.json      # Sensor dropdown + dependent panels (auto-generated, don't edit)
