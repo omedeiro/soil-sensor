@@ -37,7 +37,7 @@ Five jobs run on every push and PR; none of them need the Pi.
 | Job | Checks |
 | --- | ------ |
 | **Dashboards** | `validate-config.py`; all tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match `generate-dashboard.py` output; `check-no-data-panels.py`; `tests/test-no-data-checker.sh` |
-| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `py_compile` on every `.py` |
+| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `tests/test-site.py` (the standalone site in `site/` against a fake InfluxDB), `py_compile` on every `.py` |
 | **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys, firmware credentials, literal `user:password` on curl, Grafana/InfluxDB admin passwords; `tests/test-check-secrets.sh` proves each rule |
 | **Gitleaks** | pinned gitleaks with `.gitleaks.toml` over the working tree and over the commits the PR or push adds (not the old history) |
 | **Firmware** | `pio test -e native` (host unit tests for `firmware/lib/sensor_core`), then `pio run -e esp8266` against `secrets.h.example` for both device types (soil, and climate via `-DDEVICE_TYPE=1`) |
@@ -67,6 +67,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 - Documentation: `/docs`
 - Tests: `/tests`
 - Dashboard scripts: `/scripts`
+- Standalone monitoring site (alternative to Grafana, see `site/README.md`): `/site`
 - Grafana dashboards: `/grafana-dashboards`
 
 ## Common Mistakes to Avoid

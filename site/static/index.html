@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f5f1">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d100e">
+<title>Plant monitor</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="#top" aria-label="Plant monitor, back to top">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c3.6 4.2 6.5 7.6 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 10.1 8.4 6.7 12 2.5Z" fill="currentColor"/></svg>
+      <span>Plant monitor</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#plants">Plants</a>
+      <a href="#history">History</a>
+      <a href="#waterings">Waterings</a>
+      <a href="#climate">Climate</a>
+      <a href="#system">System</a>
+    </nav>
+    <div class="live" id="live" role="status" aria-live="polite"><span class="dot"></span><span id="live-text">Loading</span></div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="summary" id="summary" aria-label="Summary">
+    <div>
+      <h1 id="headline">Checking on your plants</h1>
+      <p class="lede" id="lede">Reading the latest sensor data.</p>
+    </div>
+    <ul class="facts" id="facts"></ul>
+  </section>
+
+  <div class="notice" id="notice" role="alert" hidden></div>
+
+  <section id="plants" aria-labelledby="plants-h">
+    <div class="section-head">
+      <h2 id="plants-h">Plants</h2>
+      <p class="hint">Driest first. The small chart is the last 7 days.</p>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section id="history" aria-labelledby="history-h">
+    <div class="section-head">
+      <h2 id="history-h">Moisture history</h2>
+      <div class="seg" id="range" role="group" aria-label="Time range for every chart below">
+        <button type="button" data-range="6h">6 h</button>
+        <button type="button" data-range="24h">24 h</button>
+        <button type="button" data-range="7d">7 d</button>
+        <button type="button" data-range="30d">30 d</button>
+      </div>
+    </div>
+    <div class="charts" id="charts"></div>
+  </section>
+
+  <section id="waterings" aria-labelledby="waterings-h">
+    <div class="section-head">
+      <h2 id="waterings-h">Watering log</h2>
+      <p class="hint">Detected from jumps in moisture over the last 30 days.</p>
+    </div>
+    <div class="panel table-wrap"><table id="water-table"></table></div>
+  </section>
+
+  <section id="climate" aria-labelledby="climate-h">
+    <div class="section-head">
+      <h2 id="climate-h">Room climate</h2>
+    </div>
+    <div class="charts two" id="climate-charts"></div>
+  </section>
+
+  <section id="system" aria-labelledby="system-h">
+    <div class="section-head">
+      <h2 id="system-h">System</h2>
+      <p class="hint">Sensors, the Raspberry Pi and recent device events.</p>
+    </div>
+    <div class="tiles" id="pi-tiles"></div>
+    <div class="panel table-wrap"><table id="sensor-table"></table></div>
+    <div class="panel" id="events"></div>
+  </section>
+</main>
+
+<footer class="foot"><span id="foot-text"></span></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
