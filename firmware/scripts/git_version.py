@@ -11,12 +11,16 @@ build never fails because of this script.
 import subprocess
 
 Import("env")  # noqa: F821 - provided by PlatformIO/SCons
+build_env = env  # noqa: F821
 
 
 def _git(*args):
-    return subprocess.check_output(
-        ("git",) + args, cwd=env.subst("$PROJECT_DIR"), stderr=subprocess.DEVNULL  # noqa: F821
-    ).decode().strip()
+    output = subprocess.check_output(
+        ("git", *args),
+        cwd=build_env.subst("$PROJECT_DIR"),
+        stderr=subprocess.DEVNULL,
+    )
+    return output.decode().strip()
 
 
 def _build_id():
@@ -29,5 +33,5 @@ def _build_id():
 
 
 build_id = _build_id()
-env.Append(CPPDEFINES=[("FIRMWARE_BUILD", env.StringifyMacro(build_id))])  # noqa: F821
-print("Firmware build id: %s" % build_id)
+build_env.Append(CPPDEFINES=[("FIRMWARE_BUILD", build_env.StringifyMacro(build_id))])
+print(f"Firmware build id: {build_id}")
