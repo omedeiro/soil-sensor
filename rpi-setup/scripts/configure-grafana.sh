@@ -36,4 +36,5 @@ sleep 5
 echo "✓ Grafana configuration complete!"
 echo ""
 echo "Anonymous access enabled - dashboards viewable without login"
-echo "Admin credentials: admin / admin"
+echo "The admin login is not changed by this script. If it is still Grafana's"
+echo "factory password, change it now (Profile > Change password)."

@@ -228,7 +228,7 @@ wrapper = {
   'overwrite': True
 }
 print(json.dumps(wrapper))
-" | curl -X POST -u admin:admin \
+" | curl -X POST -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   -H 'Content-Type: application/json' \
   -d @- \
   http://localhost:3000/api/dashboards/db
@@ -271,7 +271,7 @@ wrapper = {
   'overwrite': True
 }
 print(json.dumps(wrapper))
-" | curl -X POST -u admin:admin \
+" | curl -X POST -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   -H 'Content-Type: application/json' \
   -d @- \
   http://<pi-ip>:3000/api/dashboards/db
@@ -282,7 +282,7 @@ for dashboard in grafana-dashboards/*.json; do
 import sys, json
 dashboard = json.load(sys.stdin)
 print(json.dumps({'dashboard': dashboard, 'overwrite': True}))
-" | curl -X POST -u admin:admin \
+" | curl -X POST -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
     -H 'Content-Type: application/json' \
     -d @- \
     http://<pi-ip>:3000/api/dashboards/db
@@ -344,7 +344,7 @@ wrapper = {
   'overwrite': True
 }
 print(json.dumps(wrapper))
-" | curl -X POST -u admin:admin \
+" | curl -X POST -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   -H 'Content-Type: application/json' \
   -d @- \
   http://localhost:3000/api/dashboards/db
@@ -359,7 +359,7 @@ print(json.dumps(wrapper))
 
 ```bash
 # Set org-wide home dashboard
-curl -X PUT -u 'admin:admin' \
+curl -X PUT -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   'http://localhost:3000/api/org/preferences' \
   -H 'Content-Type: application/json' \
   -d '{"homeDashboardUID": "soil-moisture-main-v2"}'

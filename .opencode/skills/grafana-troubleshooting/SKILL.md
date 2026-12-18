@@ -74,22 +74,26 @@ Raspberry Pi: `omedeiro@10.128.198.28`. Grafana local `:3000`, public
 
 If panels show "No Data" or "Connection Refused", verify the datasource.
 
+The commands below run on the Pi and load the Grafana login from
+`/mnt/sensor-data/config/panel-health.env` (chmod 600). Never put the password
+in a command, a script or a doc.
+
 1. **Check which datasource UID panels use:**
    ```bash
-   ssh omedeiro@10.128.198.28 'curl -s -u admin:admin "http://localhost:3000/api/dashboards/uid/<dashboard-uid>" | jq "[.dashboard.panels[].datasource.uid] | unique"'
+   ssh omedeiro@10.128.198.28 '. /mnt/sensor-data/config/panel-health.env; curl -s -u "$GRAFANA_USER:$GRAFANA_PASSWORD" "http://localhost:3000/api/dashboards/uid/<dashboard-uid>" | jq "[.dashboard.panels[].datasource.uid] | unique"'
    ```
 2. **Test datasource health:**
    ```bash
-   ssh omedeiro@10.128.198.28 'curl -s -u admin:admin -X POST "http://localhost:3000/api/datasources/uid/<datasource-uid>/health"'
+   ssh omedeiro@10.128.198.28 '. /mnt/sensor-data/config/panel-health.env; curl -s -u "$GRAFANA_USER:$GRAFANA_PASSWORD" -X POST "http://localhost:3000/api/datasources/uid/<datasource-uid>/health"'
    ```
 3. **Common datasource issues:**
    - **`PB4A2C00F7BB2A2DA` (InfluxDB-SoilMonitoring):** points to `http://localhost:8086` → "connection refused" because InfluxDB runs on Docker IP `172.17.0.2:8086`
    - **`cflk0i2e2nwu8d` (influxdb):** correct datasource pointing to `http://172.17.0.2:8086` (working)
 4. **Fix panels using wrong datasource:**
    ```bash
-   ssh omedeiro@10.128.198.28 'curl -s -u admin:admin "http://localhost:3000/api/dashboards/uid/<uid>" | jq ".dashboard" > /tmp/dashboard.json'
+   ssh omedeiro@10.128.198.28 '. /mnt/sensor-data/config/panel-health.env; curl -s -u "$GRAFANA_USER:$GRAFANA_PASSWORD" "http://localhost:3000/api/dashboards/uid/<uid>" | jq ".dashboard" > /tmp/dashboard.json'
    ssh omedeiro@10.128.198.28 'cat /tmp/dashboard.json | jq "(.panels[] | select(.datasource.uid == \"PB4A2C00F7BB2A2DA\") | .datasource.uid) = \"cflk0i2e2nwu8d\"" > /tmp/dashboard-fixed.json'
-   ssh omedeiro@10.128.198.28 'curl -s -u admin:admin -X POST -H "Content-Type: application/json" -d "{\"dashboard\": $(cat /tmp/dashboard-fixed.json), \"overwrite\": true}" http://localhost:3000/api/dashboards/db'
+   ssh omedeiro@10.128.198.28 '. /mnt/sensor-data/config/panel-health.env; curl -s -u "$GRAFANA_USER:$GRAFANA_PASSWORD" -X POST -H "Content-Type: application/json" -d "{\"dashboard\": $(cat /tmp/dashboard-fixed.json), \"overwrite\": true}" http://localhost:3000/api/dashboards/db'
    ```
 5. **Affected dashboards (fixed in v2.9.1):** Raspberry Pi Health, System Health, Mobile Quick View, Alerts & Notifications (all panels)
 
@@ -145,7 +149,7 @@ INFLUX_ORG=soil-monitoring
 INFLUX_BUCKET=sensor-readings
 GRAFANA_URL=http://localhost:3000
 GRAFANA_USER=admin
-GRAFANA_PASSWORD=admin
+GRAFANA_PASSWORD=YOUR_GRAFANA_ADMIN_PASSWORD
 EOF
 )
 chmod 600 /mnt/sensor-data/config/panel-health.env

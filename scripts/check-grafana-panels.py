@@ -33,7 +33,9 @@ except ImportError:
 # Configuration
 GRAFANA_URL = os.getenv('GRAFANA_URL', 'http://10.128.198.28:3000')
 GRAFANA_USER = os.getenv('GRAFANA_USER', 'admin')
-GRAFANA_PASSWORD = os.getenv('GRAFANA_PASSWORD', 'admin')
+# Secret: no default. A fallback to Grafana's factory password only works for
+# as long as nobody changes it.
+GRAFANA_PASSWORD = os.getenv('GRAFANA_PASSWORD', '')
 
 INFLUX_URL = os.getenv('INFLUX_URL', 'http://10.128.198.28:8086')
 INFLUX_ORG = os.getenv('INFLUX_ORG', 'soil-monitoring')
@@ -43,6 +45,11 @@ INFLUX_TOKEN = os.getenv('INFLUX_TOKEN', '')
 
 if not INFLUX_TOKEN and not any(h in sys.argv for h in ('--help', '-h')):
     print("ERROR: INFLUX_TOKEN is not set. Export it or load /mnt/sensor-data/config/panel-health.env",
+          file=sys.stderr)
+    sys.exit(1)
+
+if not GRAFANA_PASSWORD and not any(h in sys.argv for h in ('--help', '-h')):
+    print("ERROR: GRAFANA_PASSWORD is not set. Export it or load /mnt/sensor-data/config/panel-health.env",
           file=sys.stderr)
     sys.exit(1)
 
@@ -492,9 +499,9 @@ Configuration:
   Set via environment variables:
     GRAFANA_URL      (default: http://10.128.198.28:3000)
     GRAFANA_USER     (default: admin)
-    GRAFANA_PASSWORD (default: admin)
+    GRAFANA_PASSWORD (required)
     INFLUX_URL       (default: http://10.128.198.28:8086)
-    INFLUX_TOKEN     (default: embedded token)
+    INFLUX_TOKEN     (required)
     INFLUX_ORG       (default: soil-monitoring)
         """
     )

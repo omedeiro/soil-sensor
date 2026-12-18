@@ -197,7 +197,7 @@ Use this recovery guide when:
      -v /mnt/sensor-data/influxdb/config:/etc/influxdb2 \
      -e DOCKER_INFLUXDB_INIT_MODE=setup \
      -e DOCKER_INFLUXDB_INIT_USERNAME=admin \
-     -e DOCKER_INFLUXDB_INIT_PASSWORD=soilsensor2024 \
+     -e DOCKER_INFLUXDB_INIT_PASSWORD=CHOOSE_A_NEW_PASSWORD \
      -e DOCKER_INFLUXDB_INIT_ORG=soil-monitoring \
      -e DOCKER_INFLUXDB_INIT_BUCKET=sensor-readings \
      -e DOCKER_INFLUXDB_INIT_RETENTION=365d \
@@ -218,7 +218,7 @@ Use this recovery guide when:
 
 4. **Access InfluxDB UI:**
    - Open browser: `http://10.128.198.28:8086`
-   - Login: admin / soilsensor2024
+   - Login: admin / the password you chose in step 2
    - Create tokens:
      - **Write token** for ESP8266 sensors (write access to sensor-readings bucket)
      - **Read token** for Grafana (read access to sensor-readings bucket)
@@ -263,7 +263,7 @@ Use this recovery guide when:
 
 4. **Access Grafana UI:**
    - Open browser: `http://10.128.198.28:3000`
-   - Login: admin / admin (change password on first login)
+   - Login: `admin` with Grafana's factory password. It asks for a new one at first login: set one, then put it in `/mnt/sensor-data/config/panel-health.env` as `GRAFANA_PASSWORD=`
    - Anonymous viewing is enabled (no login required for dashboards)
 
 ### Step 7: Configure InfluxDB Data Source in Grafana

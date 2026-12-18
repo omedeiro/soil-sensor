@@ -9,7 +9,8 @@
 # Environment variables:
 #   GRAFANA_URL - Grafana base URL (default: http://10.128.198.28:3000)
 #   GRAFANA_USER - Grafana username (default: admin)
-#   GRAFANA_PASS - Grafana password (default: admin)
+#   GRAFANA_PASSWORD - Grafana password (required; or GRAFANA_PASSWORD= in
+#                  /mnt/sensor-data/config/panel-health.env on the Pi)
 #   INFLUX_TOKEN - InfluxDB read token (required)
 #   INFLUX_URL - InfluxDB URL (default: http://10.128.198.28:8086)
 #   INFLUX_ORG - InfluxDB org (default: soil-monitoring)
@@ -18,8 +19,9 @@ set -euo pipefail
 
 # Configuration
 GRAFANA_URL="${GRAFANA_URL:-http://10.128.198.28:3000}"
-GRAFANA_USER="${GRAFANA_USER:-admin}"
-GRAFANA_PASS="${GRAFANA_PASS:-admin}"
+# shellcheck source=../scripts/lib/grafana-auth.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/grafana-auth.sh"
+grafana_auth_load || exit 1
 INFLUX_URL="${INFLUX_URL:-http://10.128.198.28:8086}"
 INFLUX_ORG="${INFLUX_ORG:-soil-monitoring}"
 
@@ -59,7 +61,7 @@ trap "rm -f $DASHBOARDS_LIST $PANEL_QUERIES" EXIT
 
 # Fetch all dashboards
 echo "Fetching dashboard list..."
-if ! curl -sf -u "$GRAFANA_USER:$GRAFANA_PASS" "$GRAFANA_URL/api/search?type=dash-db" > "$DASHBOARDS_LIST"; then
+if ! curl -sf -u "$GRAFANA_USER:$GRAFANA_PASSWORD" "$GRAFANA_URL/api/search?type=dash-db" > "$DASHBOARDS_LIST"; then
     echo -e "${RED}ERROR: Failed to fetch dashboard list from Grafana${NC}"
     exit 1
 fi
@@ -85,7 +87,7 @@ for row in $(jq -r '.[] | @base64' "$DASHBOARDS_LIST"); do
     
     # Fetch dashboard details
     DASHBOARD_JSON=$(mktemp)
-    if ! curl -sf -u "$GRAFANA_USER:$GRAFANA_PASS" "$GRAFANA_URL/api/dashboards/uid/$uid" > "$DASHBOARD_JSON"; then
+    if ! curl -sf -u "$GRAFANA_USER:$GRAFANA_PASSWORD" "$GRAFANA_URL/api/dashboards/uid/$uid" > "$DASHBOARD_JSON"; then
         echo -e "  ${RED}ERROR: Failed to fetch dashboard details${NC}"
         rm -f "$DASHBOARD_JSON"
         continue

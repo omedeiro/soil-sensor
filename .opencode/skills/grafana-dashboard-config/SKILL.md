@@ -141,7 +141,7 @@ Always run `./scripts/validate-config.py` before generating.
 
 ## Deployment Troubleshooting
 
-- **Dashboard upload fails with "Access denied":** Update credentials in `scripts/upload-dashboard-to-pi.sh` (default: admin/admin)
+- **Dashboard upload fails with "Access denied":** The script reads `GRAFANA_USER`/`GRAFANA_PASSWORD` from `/mnt/sensor-data/config/panel-health.env` on the Pi (no default). Fix the values there, or set `GRAFANA_PASSWORD` in the environment for one run
 - **Dashboard not updating in Grafana:** Hard refresh browser (Cmd+Shift+R or Ctrl+Shift+R)
 - **Sensor not appearing in dropdown:** the dropdown lives on `sensor-explorer.json` (the main dashboard has none) — the sensor hasn't sent data yet, or `DEVICE_ID` in config.h doesn't match sensors-config.json
 - **Colors not matching config:** Regenerate and upload dashboard, then hard refresh browser

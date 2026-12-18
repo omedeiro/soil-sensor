@@ -8,8 +8,10 @@ echo "=== Updating Grafana Datasources for Docker Compose ==="
 
 # Configuration
 GRAFANA_URL="${GRAFANA_URL:-http://localhost:3000}"
-GRAFANA_USER="${GRAFANA_USER:-admin}"
-GRAFANA_PASS="${GRAFANA_PASS:-admin}"
+# Credentials come from the environment or panel-health.env; never a default.
+# shellcheck source=../scripts/lib/grafana-auth.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/grafana-auth.sh"
+grafana_auth_load || exit 1
 
 OLD_URL="http://172.17.0.2:8086"
 NEW_URL="http://influxdb:8086"
@@ -21,7 +23,7 @@ echo ""
 
 # Get list of datasources
 echo "Fetching datasources..."
-DATASOURCES=$(curl -s -u "$GRAFANA_USER:$GRAFANA_PASS" \
+DATASOURCES=$(curl -s -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
     "$GRAFANA_URL/api/datasources")
 
 # Check if any datasources found
@@ -48,14 +50,14 @@ echo "$DATASOURCES" | jq -c '.[]' | while read -r datasource; do
         echo "Updating datasource: $DS_NAME (ID: $DS_ID)"
         
         # Get full datasource config
-        DS_CONFIG=$(curl -s -u "$GRAFANA_USER:$GRAFANA_PASS" \
+        DS_CONFIG=$(curl -s -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
             "$GRAFANA_URL/api/datasources/$DS_ID")
         
         # Update URL
         UPDATED_CONFIG=$(echo "$DS_CONFIG" | jq ".url = \"$NEW_URL\"")
         
         # Send update
-        RESPONSE=$(curl -s -u "$GRAFANA_USER:$GRAFANA_PASS" \
+        RESPONSE=$(curl -s -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
             -X PUT \
             -H "Content-Type: application/json" \
             -d "$UPDATED_CONFIG" \

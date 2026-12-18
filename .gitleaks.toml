@@ -1,0 +1,53 @@
+# gitleaks configuration (https://github.com/gitleaks/gitleaks)
+#
+# CI runs gitleaks over the working tree and over the commits a pull request or
+# push adds. It complements scripts/check-secrets.sh, which only sees the files
+# as they are now: a credential that is added and then removed again in a later
+# commit is still published, and only a commit scan catches that.
+#
+# Git history from before this check holds old credentials. Those are dealt
+# with by rotating them, not by scanning for them forever, so CI does not scan
+# the full history.
+
+title = "soil-sensor"
+
+[extend]
+useDefault = true
+
+# Project-specific shapes the default rules do not know.
+
+[[rules]]
+id = "influxdb-v2-token"
+description = "InfluxDB 2 API token (86 base64url characters followed by ==)"
+regex = '''[A-Za-z0-9_-]{86}=='''
+entropy = 3.5
+keywords = ["=="]
+
+[[rules]]
+id = "firmware-credential-define"
+description = "WiFi, OTA or InfluxDB credential in firmware source (belongs in the gitignored secrets.h)"
+regex = '''#define\s+(?:WIFI_PASSWORD|OTA_PASSWORD|AP_PASSWORD|INFLUX_TOKEN)\s+"([^"]+)"'''
+secretGroup = 1
+keywords = ["#define"]
+
+[[rules]]
+id = "influxdb-init-credential"
+description = "InfluxDB first-run password or admin token in a docker command or compose file"
+regex = '''DOCKER_INFLUXDB_INIT_(?:PASSWORD|ADMIN_TOKEN)[=:]\s*([^\s\\$]+)'''
+secretGroup = 1
+keywords = ["docker_influxdb_init_"]
+
+[[rules]]
+id = "grafana-admin-password"
+description = "Grafana admin password in a config or compose file"
+regex = '''(?:GF_SECURITY_ADMIN_PASSWORD[=:]\s*|(?m:^)\s*admin_password\s*=\s*)([^\s$]+)'''
+secretGroup = 1
+keywords = ["gf_security_admin_password", "admin_password"]
+
+[allowlist]
+description = "Documented placeholders, never real values"
+regexes = [
+    '''^YOUR_[A-Z_]+$''',
+    '''^CHOOSE_[A-Z_]+$''',
+    '''^admin:PASS$''',
+]

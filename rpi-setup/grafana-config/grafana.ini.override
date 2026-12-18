@@ -19,9 +19,11 @@ enabled = true
 # Allow embedding dashboards in iframes
 allow_embedding = true
 
-# Admin credentials (change in production!)
-admin_user = admin
-admin_password = admin
+# No admin_user / admin_password here on purpose. Grafana only applies them
+# when it first creates its database, so a value in this file is either unused
+# or a factory password published in a public repo. Set the admin password in
+# the Grafana UI (or `grafana cli admin reset-admin-password`) and keep it in
+# /mnt/sensor-data/config/panel-health.env for the scripts that need it.
 
 [users]
 # Allow users to sign up

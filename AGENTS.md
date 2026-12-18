@@ -32,13 +32,14 @@ matching skill before doing the work rather than guessing.
 
 ## CI (`.github/workflows/ci.yml`)
 
-Four jobs run on every push and PR; none of them need the Pi.
+Five jobs run on every push and PR; none of them need the Pi.
 
 | Job | Checks |
 | --- | ------ |
 | **Dashboards** | `validate-config.py`; all tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match `generate-dashboard.py` output; `check-no-data-panels.py`; `tests/test-no-data-checker.sh` |
 | **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `py_compile` on every `.py` |
-| **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys |
+| **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys, firmware credentials, literal `user:password` on curl, Grafana/InfluxDB admin passwords; `tests/test-check-secrets.sh` proves each rule |
+| **Gitleaks** | pinned gitleaks with `.gitleaks.toml` over the working tree and over the commits the PR or push adds (not the old history) |
 | **Firmware** | `pio test -e native` (host unit tests for `firmware/lib/sensor_core`), then `pio run -e esp8266` against `secrets.h.example` for both device types (soil, and climate via `-DDEVICE_TYPE=1`) |
 
 `scripts/check-no-data-panels.py` is the static counterpart to the Pi's live
@@ -81,7 +82,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 9. **WiFi diagnostics disabled:** Set `ENABLE_WIFI_DIAGNOSTICS = true` in config.h for detailed logging
 10. **Queue disabled:** Set `QUEUE_FAILED_READINGS = true` in config.h to survive network outages
 11. **Editing auto-generated dashboards:** Never hand-edit `grafana-dashboards/soil-moisture-main.json` or `grafana-dashboards/sensor-explorer.json` — regenerate both from `sensors-config.json`
-12. **Committing secrets:** Slack webhook / InfluxDB tokens live only on the Pi under `/mnt/sensor-data/config/` (chmod 600), never in git. Systemd units must read them via `EnvironmentFile=`, never `Environment="INFLUX_TOKEN=..."`
+12. **Committing secrets:** Slack webhook / InfluxDB tokens and the Grafana admin password live only on the Pi under `/mnt/sensor-data/config/` (chmod 600), never in git. This repo is public. Systemd units must read them via `EnvironmentFile=`, never `Environment="INFLUX_TOKEN=..."`. Scripts take the Grafana login from `scripts/lib/grafana-auth.sh` (environment, then `panel-health.env`) and have no default password; docs write `-u "$GRAFANA_USER:$GRAFANA_PASSWORD"`, never a literal. CI runs `scripts/check-secrets.sh` and gitleaks (`.gitleaks.toml`)
 13. **Alert state in /tmp:** rate-limit and alert-state files belong on `/mnt/sensor-data` — a reboot must not reset a 24h suppression window
 14. **Querying a field nothing writes:** a dashboard query filtering on an unknown `_field` (or on a *tag* such as `event_type` via `_field ==`) renders "No Data" forever. `influx-schema.json` is the contract; `./scripts/check-no-data-panels.py` enforces it in CI. When firmware starts writing a new field, add it to `influx-schema.json` in the same commit
 15. **Hard-coded `aggregateWindow` on a time-picker panel:** a query over `v.timeRangeStart`/`v.timeRangeStop` with a fixed `every: 5m` returns more points than Grafana will draw once the range is long enough, and the panel is truncated with "A query returned too many datapoints". Use `every: v.windowPeriod` and set the panel's min interval (`"interval": "5m"`) to the sensor's sample rate. Fixed windows are fine only on queries with a fixed `range(start: -6h)`
@@ -90,7 +91,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 
 **Raspberry Pi 5 Server:**
 - Username: `omedeiro`
-- IP Address: `10.128.198.28` (DHCP on `Alcott_WiFi` since 2026-11-28; previously `192.168.99.134` on `Starry00920`). SSH alias: `pi-ip`
+- IP Address: `10.128.198.28` (DHCP on the current home network since 2026-11-28; previously `192.168.99.134` on the old one). SSH alias: `pi-ip`
 - InfluxDB: `http://10.128.198.28:8086`
 - Grafana (local): `http://10.128.198.28:3000`
 - Grafana (public): `https://soil.owenmedeiros.com`
@@ -118,7 +119,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 - `docs/README.md` — Technical documentation (WiFi stability, Grafana Cloud setup, InfluxDB notes)
 - `docs/guides/TROUBLESHOOTING_NO_DATA.md` — Panel health troubleshooting guide (v2.9.0)
 - `influx-schema.json` — InfluxDB measurements/tags/fields as written by the firmware and Pi collectors (checked in CI)
-- `.github/workflows/ci.yml` — CI: dashboards, shell/python, secret scan, firmware build
+- `.github/workflows/ci.yml` — CI: dashboards, shell/python, secret scan, gitleaks, firmware build
 - `docs/guides/SLACK_NOTIFICATIONS.md` — Slack alerting: low moisture, sensor down, system down
 - `grafana-dashboards/README.md` — Dashboard installation, customization, and alert setup
 - `README.md` — Project overview and setup instructions

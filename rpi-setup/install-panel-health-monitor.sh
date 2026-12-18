@@ -167,8 +167,17 @@ if [[ "$WRITE_ENV" == "true" ]]; then
     GRAFANA_URL_INPUT="${GRAFANA_URL_INPUT:-http://localhost:3000}"
     read -p "Grafana user [admin]: " GRAFANA_USER_INPUT
     GRAFANA_USER_INPUT="${GRAFANA_USER_INPUT:-admin}"
-    read -p "Grafana password [admin]: " GRAFANA_PASSWORD_INPUT
-    GRAFANA_PASSWORD_INPUT="${GRAFANA_PASSWORD_INPUT:-admin}"
+    # No default, and not echoed: the factory password must not be what ends
+    # up in the env file by pressing Enter.
+    GRAFANA_PASSWORD_INPUT=""
+    while [ -z "$GRAFANA_PASSWORD_INPUT" ]; do
+        if ! read -r -s -p "Grafana password: " GRAFANA_PASSWORD_INPUT; then
+            echo
+            echo "No Grafana password given; nothing written." >&2
+            exit 1
+        fi
+        echo
+    done
 
     ( umask 077; cat > "$ENV_FILE" <<EOF
 # Secrets for grafana-panel-health.service — NOT tracked in git (chmod 600)

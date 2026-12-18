@@ -377,7 +377,7 @@ cat > /mnt/sensor-data/QUICK_REFERENCE.txt <<'EOF'
 └────────────────────────────────────────────────────────────────┘
 
 ┌─ DEFAULT CREDENTIALS ──────────────────────────────────────────┐
-│ Grafana:          admin / admin (CHANGE ON FIRST LOGIN!)       │
+│ Grafana:          user admin (CHANGE THE PASSWORD AT LOGIN!)   │
 │ InfluxDB:         Setup via web UI at :8086                    │
 └────────────────────────────────────────────────────────────────┘
 
@@ -404,7 +404,7 @@ cat > /mnt/sensor-data/QUICK_REFERENCE.txt <<'EOF'
 │      sudo systemctl start system-metrics-collector.timer      │
 │                                                                │
 │ 3. Open Grafana:   http://STATIC_IP_PLACEHOLDER:3000          │
-│    - Login with admin/admin                                   │
+│    - Log in as admin and change the password                  │
 │    - Dashboards auto-loaded via provisioning!                 │
 │    - Configure Slack notifications (optional)                 │
 │                                                                │
@@ -445,7 +445,7 @@ echo "     echo 'INFLUX_TOKEN=your_token_here' | sudo tee -a /etc/environment"
 echo "     sudo systemctl start system-metrics-collector.timer"
 echo ""
 echo "  3. Configure Grafana at http://$STATIC_IP:3000"
-echo "     - Login: admin / admin (change password!)"
+echo "     - Log in as admin and change the password straight away"
 echo "     - Dashboards are auto-loaded via provisioning!"
 echo "     - Configure Slack notifications (optional, see slack.yml.template)"
 echo ""

@@ -19,7 +19,7 @@ ps aux | grep docker-proxy | grep 8086
 ```bash
 # Update main datasource (uid: cflk0i2e2nwu8d)
 curl -X PUT http://localhost:3000/api/datasources/uid/cflk0i2e2nwu8d \
-  -u admin:admin \
+  -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   -H "Content-Type: application/json" \
   -d '{
     "id": 1,
@@ -44,7 +44,7 @@ curl -X PUT http://localhost:3000/api/datasources/uid/cflk0i2e2nwu8d \
 
 # Update secondary datasource (uid: eforkzscbrldsa)
 curl -X PUT http://localhost:3000/api/datasources/uid/eforkzscbrldsa \
-  -u admin:admin \
+  -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   -H "Content-Type: application/json" \
   -d '{
     "id": 3,
@@ -70,7 +70,7 @@ curl -X PUT http://localhost:3000/api/datasources/uid/eforkzscbrldsa \
 ```bash
 # Test query from Grafana
 curl -X POST http://localhost:3000/api/ds/query \
-  -u admin:admin \
+  -u "$GRAFANA_USER:$GRAFANA_PASSWORD" \
   -H "Content-Type: application/json" \
   -d '{
     "queries": [{
