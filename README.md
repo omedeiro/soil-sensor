@@ -85,12 +85,9 @@ soil-sensor/
 │   └── repair-grafana-panels.sh  # Automated panel repair
 ├── firmware/                     # ESP8266 PlatformIO firmware
 │   ├── platformio.ini
-│   ├── lib/
-│   │   └── config-helpers.sh     # Shared config loader for flash scripts
-│   ├── flash-usb-interactive.sh  # USB flash: one sensor at a time
-│   ├── flash-all-sensors.sh      # USB flash: all sensors sequentially
-│   ├── flash-all-ota.sh          # OTA flash: all sensors over WiFi
-│   ├── flash-ota-canary.sh       # OTA flash: canary + production rollout
+│   ├── flash-fleet.sh            # Flash one sensor or the fleet (OTA or USB): checks the board's MAC, confirms the new build
+│   ├── flash-when-ready.sh       # Wait for a hung board to recover, then flash-fleet.sh it
+│   ├── validate-config.sh        # Pre-flash check of config.h and secrets.h
 │   ├── lib/sensor_core/          # Hardware-independent logic: line protocol, offline queue, clock, calibration
 │   ├── test/                     # Host unit tests for sensor_core (pio test -e native)
 │   └── src/
@@ -537,7 +534,7 @@ Nothing in CI talks to the Pi — all of it works on the repository alone.
 | Job | What it checks |
 |-----|----------------|
 | **Dashboards** | `sensors-config.json` validates; every tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match what `generate-dashboard.py` produces; no panel would render "No Data"; the panel checker's own self-test |
-| **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, every `.py` compiles |
+| **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, the flash script's offline tests (`tests/test-flash-fleet.sh`), every `.py` compiles |
 | **Secret scan** | no InfluxDB token, Slack webhook, inline systemd secret, or private key in tracked files |
 | **Firmware** | the host unit tests pass (`pio test -e native`), and the ESP8266 firmware compiles against `secrets.h.example` as both a soil and a climate build |
 

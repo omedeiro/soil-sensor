@@ -71,9 +71,9 @@ journalctl -u sensor-health-check -f
 2. **If issue persists:**
    - Check power supply (use quality USB adapter ≥1A, short USB cable)
    - Reflash firmware — OTA if reachable:
-     `cd ~/soil-sensor/firmware && pio run -e esp8266-ota --target upload --upload-port <sensor-ip>`
+     `cd ~/soil-sensor/firmware && ./flash-fleet.sh --only <sensor-id>` (a bare `pio run` upload would stamp the fallback identity onto the board)
      (password: `OTA_PASSWORD` in `firmware/src/secrets.h`, gitignored),
-     or USB if not: `pio run --target upload`
+     or USB if not: `./flash-fleet.sh --only <sensor-id> --usb <port>`
    - Check WiFi signal strength (RSSI should be > -70 dBm)
 3. **Long-term fix:**
    - Use dedicated 5V 2A power adapter (not a computer USB port)

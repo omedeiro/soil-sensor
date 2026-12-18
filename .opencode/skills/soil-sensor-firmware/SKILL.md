@@ -22,10 +22,16 @@ pio run -e esp8266-ota --target upload --upload-port <sensor-ip>
 
 Two PlatformIO environments exist: `esp8266` (USB/esptool) and `esp8266-ota`
 (espota). Never edit platformio.ini to switch — just pick the env.
-`flash-all-ota.sh` loops over all soil sensors in `sensors-config.json`
-(per-sensor `DEVICE_ID`/`DEVICE_LOCATION`/`DEVICE_TYPE` rewrite + OTA flash);
-climate boards (sensor-8/9) are not in that config and must be flashed
-individually with `DEVICE_TYPE_CLIMATE`.
+To flash a deployed sensor, use `./flash-fleet.sh` and not a bare `pio run`
+upload: a bare upload carries the fallback identity from `config.h`
+(`sensor-9` / `guest-room`) onto whichever board it reaches.
+`./flash-fleet.sh` flashes the canary, asks, then the rest; `--only sensor-N`
+does one board, `--dry-run` only locates and identifies them, and
+`--only sensor-N --usb <port>` goes over a cable. It reads soil probes and
+climate boards from `sensors-config.json`, builds each with its own
+`DEVICE_ID`/`DEVICE_LOCATION`/`DEVICE_TYPE`, refuses an address whose MAC is
+not that device's, and reports success only when the board's heartbeat shows
+the new `fw_version`.
 
 After USB upload run `pio device monitor` to verify WiFi/DB connection. After
 OTA upload verify via InfluxDB (fresh low `uptime`, heartbeats) — note that

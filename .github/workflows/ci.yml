@@ -90,6 +90,11 @@ jobs:
           # shellcheck disable=SC2046
           shellcheck --severity=error --format=gcc $(git ls-files '*.sh')
 
+      # Runs the real flash script against stubbed pio/ping/arp/ssh: which board
+      # it is willing to flash, and what it accepts as proof the flash worked.
+      - name: Flash script tests
+        run: ./tests/test-flash-fleet.sh
+
       - name: Python syntax
         run: |
           status=0
