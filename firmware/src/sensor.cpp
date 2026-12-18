@@ -4,6 +4,7 @@
  */
 
 #include "sensor.h"
+#include <sensor_core.h>
 
 SoilSensor::SoilSensor(uint8_t pin, int airValue, int waterValue)
     : _pin(pin), _airValue(airValue), _waterValue(waterValue) {}
@@ -35,8 +36,5 @@ int SoilSensor::_readRaw() {
 /*  Map the raw ADC value to a 0-100 % moisture scale.
  *  A higher ADC value means drier soil (capacitive sensor). */
 float SoilSensor::_rawToPercent(int raw) {
-    float pct = (float)(_airValue - raw) / (float)(_airValue - _waterValue) * 100.0f;
-    if (pct < 0.0f)   pct = 0.0f;
-    if (pct > 100.0f)  pct = 100.0f;
-    return pct;
+    return core::moisturePercent(raw, _airValue, _waterValue);
 }

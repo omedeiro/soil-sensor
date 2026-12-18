@@ -39,7 +39,7 @@ Four jobs run on every push and PR; none of them need the Pi.
 | **Dashboards** | `validate-config.py`; all tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match `generate-dashboard.py` output; `check-no-data-panels.py`; `tests/test-no-data-checker.sh` |
 | **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `py_compile` on every `.py` |
 | **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys |
-| **Firmware build** | `pio run -e esp8266` against `secrets.h.example` |
+| **Firmware** | `pio test -e native` (host unit tests for `firmware/lib/sensor_core`), then `pio run -e esp8266` against `secrets.h.example` for both device types (soil, and climate via `-DDEVICE_TYPE=1`) |
 
 `scripts/check-no-data-panels.py` is the static counterpart to the Pi's live
 panel-health monitor: it compares every dashboard query against

@@ -43,7 +43,7 @@ Each soil sensor reads moisture every 5 minutes and posts data to a central time
 - **Multi-sensor support** — unlimited ESP8266 sensors, each identified by `DEVICE_ID`
 - **Soil or climate boards** — compile-time `DEVICE_TYPE` switch selects a capacitive soil probe (A0) or a **DHT22/AM2302** ambient temperature + humidity sensor (writes the `climate_reading` measurement)
 - **WiFi stability** — scan-before-connect, exponential backoff reconnect (5s→60s), max TX power
-- **Offline queue** — up to 20 readings buffered in RAM when WiFi/server is unavailable
+- **Offline queue** — up to 144 readings (12 hours) buffered in RAM when WiFi or InfluxDB is unavailable, replayed with their original timestamps
 - **Hardware watchdog** — 8-second ESP8266 hardware watchdog prevents infinite loops
 - **OTA updates** — flash firmware remotely via WiFi (no USB cable needed)
 - **Heartbeat telemetry** — 60-second heartbeat with uptime, free heap, WiFi RSSI, queue status
@@ -91,6 +91,8 @@ soil-sensor/
 │   ├── flash-all-sensors.sh      # USB flash: all sensors sequentially
 │   ├── flash-all-ota.sh          # OTA flash: all sensors over WiFi
 │   ├── flash-ota-canary.sh       # OTA flash: canary + production rollout
+│   ├── lib/sensor_core/          # Hardware-independent logic: line protocol, offline queue, clock, calibration
+│   ├── test/                     # Host unit tests for sensor_core (pio test -e native)
 │   └── src/
 │       ├── config.h              # ← Edit this per sensor
 │       ├── main.cpp
@@ -102,7 +104,6 @@ soil-sensor/
 │       ├── heartbeat.h/.cpp      # 60s health telemetry
 │       ├── diagnostics.h/.cpp    # Event tracking (crash, WiFi, errors)
 │       ├── data_logger.h/.cpp    # In-RAM ring buffer
-│       ├── reading_queue.h/.cpp  # Offline queue (max 20 readings)
 │       └── web_server.h/.cpp     # Local HTTP server (optional)
 ├── grafana-dashboards/
 │   ├── soil-moisture-main.json   # Main overview, status card + trace per plant (auto-generated, don't edit)
@@ -460,6 +461,7 @@ Dashboards viewable at `http://<pi-ip>:3000` without login (Viewer role, read-on
 | `free_heap` | int | Available RAM bytes |
 | `rssi` | int | WiFi signal dBm |
 | `heartbeat_count` | int | Heartbeats sent since boot |
+| `fw_version` | string | Firmware version and build commit, e.g. `2.5.0+1a2b3c4` |
 
 **3. `sensor_diagnostics`** — Event tracking (on-demand)
 
@@ -537,13 +539,13 @@ Nothing in CI talks to the Pi — all of it works on the repository alone.
 | **Dashboards** | `sensors-config.json` validates; every tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match what `generate-dashboard.py` produces; no panel would render "No Data"; the panel checker's own self-test |
 | **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, every `.py` compiles |
 | **Secret scan** | no InfluxDB token, Slack webhook, inline systemd secret, or private key in tracked files |
-| **Firmware build** | the ESP8266 firmware compiles (`pio run -e esp8266`) against `secrets.h.example` |
+| **Firmware** | the host unit tests pass (`pio test -e native`), and the ESP8266 firmware compiles against `secrets.h.example` as both a soil and a climate build |
 
 Run the same checks before pushing:
 
 ```bash
 ./scripts/run-ci-checks.sh                  # everything except the firmware build
-./scripts/run-ci-checks.sh --with-firmware  # add the PlatformIO compile
+./scripts/run-ci-checks.sh --with-firmware  # add the firmware unit tests and both PlatformIO compiles
 ```
 
 ### The "No Data" check

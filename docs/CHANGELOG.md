@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### Firmware 2.5.0: Offline Queue, Version Reporting, First Unit Tests
+- **Offline queue holds 12 hours, not 100 minutes** — `MAX_QUEUE_SIZE` 20 → 144 readings at 36 bytes each (static RAM use rises by about 4 KB, 34.5 KB → 38.5 KB of 80 KB). When full, the oldest reading is replaced instead of the newest being refused. Still RAM-only: a reboot clears it
+- **Queued readings go out in one request** — up to `MAX_DRAIN_PER_LOOP` (12) lines per POST instead of one POST each, so a 12-hour backlog clears in about an hour. If InfluxDB rejects a batch, it is retried line by line so only the bad line is discarded. `MAX_DRAIN_TIME_MS` is gone
+- **`sensor_heartbeat` gains `fw_version`** (string, e.g. `2.5.0+1a2b3c4`) — the version plus the git commit of the build, stamped by the new `firmware/scripts/git_version.py`. Added to `influx-schema.json`. This is what makes "which build is each board running" answerable from InfluxDB. The boot banner prints the same string instead of a hardcoded `v2.1`
+- **The first reading is taken from `loop()`**, not `setup()`, so OTA is already being serviced when the first read and POST run
+- **`firmware/lib/sensor_core/`** — New: the logic that needs no hardware (line protocol, clock validation, calibration maths, write-result classification, the queue and its drain) moved out of `src/` so it can be compiled on a laptop. `reading_queue.{h,cpp}` is replaced by `core::ReadingRing`; tag values are now escaped
+- **`firmware/test/test_sensor_core/`** — New: 33 host unit tests (`pio test -e native`), including the drain against a fake InfluxDB that is down, rejects one line of a batch, or dies half-way
+- **`firmware/platformio.ini`** — New `[env:native]` for the tests; `default_envs = esp8266` so a bare `pio run` no longer also processes the OTA upload environment
+- **CI** — the firmware job runs the unit tests and now compiles the climate variant (`-DDEVICE_TYPE=1`, sensors 8 and 9) as well as the soil one; `scripts/run-ci-checks.sh --with-firmware` does the same
+
 #### WiFi Setup Portal Redesign
 - **`firmware/src/wifi_portal.{h,cpp}`, `firmware/src/portal_page.h`** — New: the `SoilSensor-Setup` portal is now our own single-page UI instead of the stock WiFiManager pages. Networks are scanned before the phone connects and listed strongest-first with signal bars; tapping one opens the password field in place, and joining reports live progress, a specific failure reason (wrong password / out of range), and the sensor's new IP on success. Light and dark themes, one HTTP request to load, no external assets
 - **`firmware/src/wifi_manager.{h,cpp}`** — Uses credentials saved by the portal on later boots, opens the portal when there are none or they fail; continues booting after a successful join instead of restarting. Behaviour with hardcoded `WIFI_SSID` is unchanged (the portal is never opened)
@@ -41,6 +51,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`scripts/run-ci-checks.sh`** — New: runs every CI check locally; `--with-firmware` adds the PlatformIO compile
 
 ### Fixed
+
+#### Firmware 2.5.0: Recovery Paths That Did Not Work
+Found in the December 2026 code review. None of these show up while WiFi and InfluxDB are both healthy; all of them decide what happens when one is not. Not yet run on hardware: verified by host unit tests and by compiling both device types.
+- **A board that booted without WiFi stayed half-initialised** (`firmware/src/main.cpp`) — the device ID, NTP, diagnostics, heartbeat, the OTA listener and the web server were all started inside `if (wifi.isConnected())` in `setup()` and never again. After a power cut where the sensor came up before the router, it joined the network minutes later with an empty `device_id` (so InfluxDB rejected every write), no OTA and nothing on port 80, until someone power-cycled it. Identity, heartbeat, diagnostics and NTP now start unconditionally; OTA, the web server and the boot report start the first time WiFi is up, whether that is in `setup()` or later from `loop()`
+- **The offline queue lost a reading on every failed send** (`firmware/src/database_client.cpp`) — `drainQueue()` removed a reading from the queue before sending it and, on failure, only left a comment saying it would be re-queued. With WiFi up and the Pi down, each 5-minute cycle threw the oldest reading away. A reading now leaves the queue only after InfluxDB has accepted it (`core::drainRing`)
+- **Readings were written at 1970 when NTP had not synced** — every point carried `time(nullptr)` whether or not the clock had been set. A point is now sent without a timestamp until the clock is valid, so InfluxDB stamps it on arrival; a queued reading taken before the sync is back-dated by its age once the clock is set. Applies to readings, heartbeats and diagnostic events
+- **A write InfluxDB rejects was retried three times and then queued** — HTTP 400, 413 and 422 mean the payload is bad and can never succeed; they are now dropped at once. Everything else, including 401 and 5xx, is still retried and queued
+- **Heartbeats used a stricter WiFi test than readings** (`firmware/src/heartbeat.cpp`) — a board that needs the IP fallback posted readings but no heartbeats, and showed as offline. Both now use `WIFI_IS_CONNECTED()`
+- **`moisture=nan` could be posted** — equal air and water calibration values divided by zero. The reading now goes out with `raw_adc` and no `moisture` field
 
 #### "Too Many Datapoints" on Long Time Ranges
 - **`scripts/generate-dashboard.py`** (→ `soil-moisture-main.json`, `sensor-explorer.json`) — every trend query aggregated with a hard-coded `aggregateWindow(every: 5m)`, so any range past ~36 days returned more than Grafana's cap of 10× the panel width and was cut off with "A query returned too many datapoints and the results have been truncated" (keeping only the *oldest* slice). They now use `every: v.windowPeriod`, which Grafana derives from the time range and panel width, with a panel min interval of `5m` so short ranges still show every reading. A one-year view returns ~600 points per series

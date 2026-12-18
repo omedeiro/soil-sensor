@@ -140,9 +140,15 @@ check_python_syntax() {
 
 # ── Firmware ─────────────────────────────────────────────────────────────────
 
+check_firmware_tests() {
+    (cd firmware && pio test -e native)
+}
+
 check_firmware_build() {
     [ -f firmware/src/secrets.h ] || cp firmware/src/secrets.h.example firmware/src/secrets.h
-    (cd firmware && pio run -e esp8266)
+    (cd firmware && pio run -e esp8266) || return 1
+    # Sensors 8 and 9 run the climate variant; only one path is compiled per build.
+    (cd firmware && PLATFORMIO_BUILD_FLAGS="-DDEVICE_TYPE=1" pio run -e esp8266)
 }
 
 echo "=================================================="
@@ -161,12 +167,13 @@ run_check "No committed secrets"              ./scripts/check-secrets.sh
 
 if [ "$WITH_FIRMWARE" -eq 1 ]; then
     if command -v pio > /dev/null 2>&1; then
-        run_check "Firmware builds" check_firmware_build
+        run_check "Firmware unit tests" check_firmware_tests
+        run_check "Firmware builds (soil + climate)" check_firmware_build
     else
-        skip_check "Firmware builds" "pio not installed (pip install platformio)"
+        skip_check "Firmware unit tests and builds" "pio not installed (pip install platformio)"
     fi
 else
-    skip_check "Firmware builds" "pass --with-firmware to include it"
+    skip_check "Firmware unit tests and builds" "pass --with-firmware to include them"
 fi
 
 echo ""

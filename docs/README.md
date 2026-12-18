@@ -52,12 +52,14 @@ Logged on every disconnect for diagnostics:
 
 ## Offline Reading Queue
 
-When InfluxDB is unreachable, readings are buffered in a circular RAM queue (`reading_queue.cpp`):
+When WiFi or InfluxDB is unreachable, readings are buffered in a circular RAM queue (`core::ReadingRing` in `firmware/lib/sensor_core`):
 
-- **Capacity**: 20 readings × ~24 bytes = 480 bytes
-- **Overflow**: oldest reading is dropped
-- **Drain**: automatically replayed when connectivity is restored
-- **Persistence**: survives soft reset, lost on power cycle
+- **Capacity**: 144 readings × 36 bytes, about 5 KB. That is 12 hours at the 5-minute interval (`MAX_QUEUE_SIZE`)
+- **Overflow**: the oldest reading is replaced, and a `queue_overflow` event is logged
+- **Drain**: up to 12 queued readings (`MAX_DRAIN_PER_LOOP`) go out in one request before each new reading. A reading leaves the queue only after InfluxDB has accepted it, so an outage of any length loses nothing until the queue is full
+- **Timestamps**: each reading keeps the time it was taken. One taken before NTP had synced is back-dated from the clock once it is set, and waits in the queue until then
+- **Rejected data**: a line InfluxDB refuses (HTTP 400, 413, 422) is discarded and never retried; every other failure is retried
+- **Persistence**: RAM only. A reboot or power cycle clears it
 
 ---
 

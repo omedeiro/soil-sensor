@@ -13,7 +13,14 @@
 #include "secrets.h"
 
 // ─── Version ─────────────────────────────────────────────────────────────────
-#define FIRMWARE_VERSION    "2.4.0"
+#define FIRMWARE_VERSION    "2.5.0"
+// Short git commit of the build, supplied by scripts/git_version.py. Reported
+// with the version in every heartbeat (fw_version), so InfluxDB shows exactly
+// which build each board is running.
+#ifndef FIRMWARE_BUILD
+#define FIRMWARE_BUILD      "dev"
+#endif
+#define FIRMWARE_VERSION_FULL  FIRMWARE_VERSION "+" FIRMWARE_BUILD
 #define BUILD_DATE          __DATE__
 #define BUILD_TIME          __TIME__
 
@@ -48,7 +55,6 @@
 // DHT22 (AM2302) — only used when DEVICE_TYPE == DEVICE_TYPE_CLIMATE
 #define DHT_PIN              D2                 // GPIO4 (data line)
 #define DHT_TYPE             DHT22
-#define CLIMATE_MEASUREMENT  "climate_reading"  // InfluxDB measurement for DHT data
 
 // ─── Sensor ──────────────────────────────────────────────────────────────────
 #define SENSOR_PIN          A0     // ADC pin (ESP8266 has one: A0)
@@ -108,7 +114,9 @@
 // ─── WiFi Stability & Queue ──────────────────────────────────────────────────
 #define ENABLE_WIFI_DIAGNOSTICS  true   // Enable detailed WiFi logging
 #define QUEUE_FAILED_READINGS    true   // Queue readings when network is down
-#define MAX_QUEUE_SIZE           20     // Maximum queued readings
+// Readings held in RAM while InfluxDB or WiFi is unreachable: 144 x 5 min is
+// 12 hours, at 36 bytes each (about 5 KB). When full, the oldest is replaced.
+#define MAX_QUEUE_SIZE           144
 
 // ─── Diagnostics & Reliability ───────────────────────────────────────────────
 #define ENABLE_DIAGNOSTICS        true    // Send diagnostic events to InfluxDB
@@ -116,8 +124,7 @@
 #define HEARTBEAT_INTERVAL_MS     60000   // Heartbeat interval (1 minute)
 #define ENABLE_HARDWARE_WATCHDOG  true    // Auto-reset if firmware hangs
 #define WATCHDOG_TIMEOUT_SEC      8       // Hardware watchdog timeout
-#define MAX_DRAIN_TIME_MS         10000   // Max time for queue drain per loop
-#define MAX_DRAIN_PER_LOOP        5       // Max readings to drain per loop
+#define MAX_DRAIN_PER_LOOP        12      // Queued readings sent per request (one hour's worth)
 #define DIAGNOSTIC_QUEUE_SIZE     10      // Max queued diagnostic events
 #define HEAP_LOW_THRESHOLD        10240   // Free heap warning threshold (bytes)
 

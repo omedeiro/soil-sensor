@@ -118,7 +118,7 @@ sensor_diagnostics,device_id=sensor-1,event_type=wifi_disconnect,severity=warnin
 #### 5. `queue_overflow`
 **Severity:** `critical`  
 **Message:** `"Reading queue full — dropping oldest reading"`  
-**When:** Failed reading queue hits `MAX_QUEUE_SIZE` (20 readings)  
+**When:** Failed reading queue hits `MAX_QUEUE_SIZE` (144 readings)  
 **Detail:** Queue size
 
 **Example:**
@@ -127,7 +127,7 @@ sensor_diagnostics,device_id=sensor-1,event_type=queue_overflow,severity=critica
 ```
 
 **Troubleshooting:**
-- Database unreachable for >100 minutes (20 readings × 5 min interval)
+- Database unreachable for more than 12 hours (144 readings × 5 min interval)
 - Check InfluxDB status: `sudo systemctl status influxdb`
 - Check network connectivity between ESP8266 and Raspberry Pi
 - Verify InfluxDB token in `config.h` is valid
@@ -336,7 +336,7 @@ curl http://localhost:8086/health
 
 ### Problem: Queue overflow events
 
-**Root cause:** Database unreachable for >100 minutes (20 readings × 5 min)
+**Root cause:** Database unreachable for more than 12 hours (144 readings × 5 min)
 
 **Check:**
 ```bash
@@ -555,9 +555,8 @@ from(bucket: "sensor-readings")
 #define ENABLE_HEARTBEAT         true   // Enable 60s heartbeat
 #define ENABLE_HARDWARE_WATCHDOG true   // Enable 8s watchdog
 #define QUEUE_FAILED_READINGS    true   // Queue failed readings
-#define MAX_QUEUE_SIZE           20     // Max queued readings
-#define MAX_DRAIN_TIME_MS        10000  // Max queue drain time per loop
-#define MAX_DRAIN_PER_LOOP       5      // Max readings drained per loop
+#define MAX_QUEUE_SIZE           144    // Max queued readings (12 hours)
+#define MAX_DRAIN_PER_LOOP       12     // Queued readings sent per request
 ```
 
 ### Raspberry Pi

@@ -111,7 +111,7 @@ jobs:
         run: ./scripts/check-secrets.sh
 
   firmware:
-    name: Firmware build
+    name: Firmware tests and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +135,17 @@ jobs:
       - name: Provide placeholder secrets.h
         run: cp firmware/src/secrets.h.example firmware/src/secrets.h
 
-      - name: Compile ESP8266 firmware
+      - name: Unit tests (host)
         working-directory: firmware
+        run: pio test -e native
+
+      - name: Compile ESP8266 firmware (soil)
+        working-directory: firmware
+        run: pio run -e esp8266
+
+      # Sensors 8 and 9 run this variant; only one path is compiled per build.
+      - name: Compile ESP8266 firmware (climate)
+        working-directory: firmware
+        env:
+          PLATFORMIO_BUILD_FLAGS: -DDEVICE_TYPE=1
         run: pio run -e esp8266

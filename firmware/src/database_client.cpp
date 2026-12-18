@@ -5,6 +5,7 @@
 
 #include "database_client.h"
 #include <ESP8266WiFi.h>
+#include <time.h>
 
 DatabaseClient::DatabaseClient() {}
 
@@ -38,270 +39,129 @@ String DatabaseClient::getDeviceId() {
 #endif
 }
 
-String DatabaseClient::buildLineProtocol(
-    const String& deviceId,
-    unsigned long timestamp,
-    int raw,
-    float moisture,
-    unsigned long uptime,
-    int crashes,
-    int rssi,
-    int freeHeap
-) {
-    // InfluxDB Line Protocol Format:
-    // measurement,tag1=value1,tag2=value2 field1=value1,field2=value2 timestamp
-    
-    String payload = "sensor_reading,device_id=" + deviceId;
-    
-    // Add location tag if configured
-    #ifdef DEVICE_LOCATION
-    payload += ",location=" + String(DEVICE_LOCATION);
-    #endif
-    
-    payload += " ";
-    
-    // Fields (note: integers need 'i' suffix in InfluxDB)
-    payload += "moisture=" + String(moisture, 1) + ",";
-    payload += "raw_adc=" + String(raw) + "i,";
-    payload += "uptime=" + String(uptime) + "i,";
-    payload += "crashes=" + String(crashes) + "i,";
-    payload += "rssi=" + String(rssi) + "i,";
-    payload += "free_heap=" + String(freeHeap) + "i";
-    
-    // Timestamp (Unix epoch in seconds)
-    payload += " " + String(timestamp);
-    
-    return payload;
-}
-
-String DatabaseClient::buildClimateLineProtocol(
-    const String& deviceId,
-    unsigned long timestamp,
-    float temperatureC,
-    float temperatureF,
-    float humidity,
-    unsigned long uptime,
-    int rssi,
-    int freeHeap
-) {
-    // measurement,tag1=value1 field1=value1,field2=value2 timestamp
-    String payload = String(CLIMATE_MEASUREMENT) + ",device_id=" + deviceId;
-    
-    // Add location tag if configured
-    #ifdef DEVICE_LOCATION
-    payload += ",location=" + String(DEVICE_LOCATION);
-    #endif
-    
-    payload += " ";
-    
-    // Float fields (no 'i' suffix); both °C and °F stored so units can be
-    // chosen at query time. Integers (uptime/rssi/free_heap) keep 'i'.
-    payload += "temperature_c=" + String(temperatureC, 2) + ",";
-    payload += "temperature_f=" + String(temperatureF, 2) + ",";
-    payload += "humidity=" + String(humidity, 2) + ",";
-    payload += "uptime=" + String(uptime) + "i,";
-    payload += "rssi=" + String(rssi) + "i,";
-    payload += "free_heap=" + String(freeHeap) + "i";
-    
-    // Timestamp (Unix epoch in seconds)
-    payload += " " + String(timestamp);
-    
-    return payload;
-}
-
-bool DatabaseClient::postToInflux(const String& payload, int maxRetries) {
+core::WriteResult DatabaseClient::postToInflux(const char* payload, int maxAttempts) {
     const int RETRY_DELAY_MS = 1000;
-    
-    for (int attempt = 1; attempt <= maxRetries; attempt++) {
-        // Build full URL with query parameters
-        String url = String(DB_SERVER_URL);
-        url += "?org=" + String(INFLUX_ORG);
-        url += "&bucket=" + String(INFLUX_BUCKET);
-        url += "&precision=s";
-        
+
+    // Build full URL with query parameters
+    String url = String(DB_SERVER_URL);
+    url += "?org=" + String(INFLUX_ORG);
+    url += "&bucket=" + String(INFLUX_BUCKET);
+    url += "&precision=s";
+
+    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
         http.setTimeout(5000);  // 5 second timeout
         http.begin(wifiClient, url);
         http.addHeader("Content-Type", "text/plain; charset=utf-8");
         http.addHeader("Authorization", "Token " + String(INFLUX_TOKEN));
-        
+
         yield();  // Feed watchdog
-        
-        int httpCode = http.POST(payload);
-        
+
+        int httpCode = http.POST((const uint8_t*)payload, strlen(payload));
+        core::WriteResult result = core::classifyWrite(httpCode);
+
         // InfluxDB returns 204 (No Content) on successful write
-        if (httpCode == 204 || httpCode == 200) {
+        if (result == core::WriteResult::Ok) {
             http.end();
             if (attempt > 1) {
                 Serial.printf("[DB] ✓ Success on retry #%d (HTTP %d)\n", attempt, httpCode);
             }
-            return true;
+            return result;
         }
-        
-        // Log error
-        if (attempt < maxRetries) {
-            Serial.printf("[DB] Attempt %d/%d failed (HTTP %d), retrying in %dms...\n", 
-                          attempt, maxRetries, httpCode, RETRY_DELAY_MS);
-            
-            if (httpCode > 0) {
-                String response = http.getString();
-                if (response.length() > 0 && response.length() < 200) {
-                    Serial.printf("[DB]   Error: %s\n", response.c_str());
-                }
-            } else {
-                Serial.printf("[DB]   Error: %s\n", http.errorToString(httpCode).c_str());
+
+        Serial.printf("[DB] Attempt %d/%d failed (HTTP %d)\n", attempt, maxAttempts, httpCode);
+        if (httpCode > 0) {
+            String response = http.getString();
+            if (response.length() > 0 && response.length() < 200) {
+                Serial.printf("[DB]   Error: %s\n", response.c_str());
             }
-            
-            http.end();
+        } else {
+            Serial.printf("[DB]   Error: %s\n", http.errorToString(httpCode).c_str());
+        }
+        http.end();
+
+        // InfluxDB has refused this payload. Sending it again cannot work, so
+        // do not spend the retries (or a queue slot) on it.
+        if (result == core::WriteResult::Rejected) {
+            Serial.println(F("[DB] ✗ Rejected by InfluxDB - not retrying"));
+            return result;
+        }
+
+        if (attempt < maxAttempts) {
             delay(RETRY_DELAY_MS);
             yield();
-        } else {
-            Serial.printf("[DB] ✗ All %d attempts failed (HTTP %d)\n", maxRetries, httpCode);
-            
-            if (httpCode > 0) {
-                String response = http.getString();
-                if (response.length() > 0 && response.length() < 200) {
-                    Serial.printf("[DB]   Final error: %s\n", response.c_str());
-                }
-            }
-            
-            http.end();
         }
     }
-    
-    return false;
+
+    return core::WriteResult::Retry;
 }
 
-bool DatabaseClient::sendReading(
-    const String& deviceId,
-    unsigned long timestamp,
-    int raw,
-    float moisture,
-    unsigned long uptime,
-    int crashes,
-    int rssi,
-    int freeHeap,
-    bool queueOnFail
-) {
-    // Build InfluxDB line protocol
-    String payload = buildLineProtocol(
-        deviceId, timestamp, raw, moisture, 
-        uptime, crashes, rssi, freeHeap
-    );
-    
-    // Attempt to send
-    bool success = postToInflux(payload, 3);
-    
-    if (success) {
-        Serial.printf("[DB] ✓ Posted to InfluxDB: %s @ %.1f%%\n", 
-                      deviceId.c_str(), moisture);
-    } else if (queueOnFail) {
-        Serial.println(F("[DB] ⚠️  POST failed - reading will be queued"));
+core::WriteResult DatabaseClient::sendReading(const String& deviceId,
+                                              const core::Reading& reading) {
+    uint32_t epoch = core::resolveTimestamp(reading.epoch, reading.capturedMs,
+                                            (uint32_t)time(nullptr), millis());
+    if (epoch == 0) {
+        Serial.println(F("[DB] Clock not set yet - InfluxDB will timestamp this reading"));
     }
-    
-    return success;
-}
 
-bool DatabaseClient::sendClimateReading(
-    const String& deviceId,
-    unsigned long timestamp,
-    float temperatureC,
-    float temperatureF,
-    float humidity,
-    unsigned long uptime,
-    int rssi,
-    int freeHeap,
-    bool queueOnFail
-) {
-    String payload = buildClimateLineProtocol(
-        deviceId, timestamp, temperatureC, temperatureF,
-        humidity, uptime, rssi, freeHeap
-    );
-    
-    bool success = postToInflux(payload, 3);
-    
-    if (success) {
-        Serial.printf("[DB] ✓ Posted to InfluxDB: %s @ %.1f°F / %.1f%% RH\n",
-                      deviceId.c_str(), temperatureF, humidity);
-    } else if (queueOnFail) {
-        Serial.println(F("[DB] ⚠️  POST failed - climate reading will be queued"));
+    char line[core::LINE_BUFFER_SIZE];
+    if (core::formatReadingLine(line, sizeof(line), deviceId.c_str(), DEVICE_LOCATION,
+                                reading, epoch) == 0) {
+        Serial.println(F("[DB] ✗ Could not build a valid line for this reading - dropped"));
+        return core::WriteResult::Rejected;
     }
-    
-    return success;
-}
 
-int DatabaseClient::drainQueue(ReadingQueue& queue, unsigned long maxTimeMs, int maxReadings) {
-    if (queue.isEmpty()) {
-        return 0;
-    }
-    
-    unsigned long startTime = millis();
-    
-    Serial.println(F("─────────────────────────────────────"));
-    Serial.printf("[Queue] Draining queue (%u readings)...\n", queue.count());
-    Serial.printf("[Queue] Limits: %lu ms, %d readings max\n", maxTimeMs, maxReadings);
-    
-    int successCount = 0;
-    int failCount = 0;
-    QueuedReading reading;
-    
-    // Try to send queued readings with time and count limits
-    while (!queue.isEmpty() && 
-           successCount < maxReadings && 
-           (millis() - startTime) < maxTimeMs) {
-        
-        yield();  // Feed watchdog
-        
-        if (!queue.dequeue(reading)) {
-            break;  // Queue empty
-        }
-        
-        // Build line protocol (soil vs climate)
-        String payload;
+    core::WriteResult result = postToInflux(line, 3);
+
+    if (result == core::WriteResult::Ok) {
         if (reading.isClimate) {
-            payload = buildClimateLineProtocol(
-                reading.deviceId,
-                reading.timestamp,
-                reading.temperatureC,
-                reading.temperatureF,
-                reading.humidity,
-                reading.uptime,
-                reading.rssi,
-                reading.freeHeap
-            );
+            Serial.printf("[DB] ✓ Posted to InfluxDB: %s @ %.1f°C / %.1f%% RH\n",
+                          deviceId.c_str(), reading.temperatureC, reading.humidity);
         } else {
-            payload = buildLineProtocol(
-                reading.deviceId,
-                reading.timestamp,
-                reading.raw,
-                reading.moisture,
-                reading.uptime,
-                reading.crashes,
-                reading.rssi,
-                reading.freeHeap
-            );
+            Serial.printf("[DB] ✓ Posted to InfluxDB: %s @ %.1f%%\n",
+                          deviceId.c_str(), reading.moisture);
         }
-        
-        // Try to send (only 1 retry to avoid blocking too long)
-        if (postToInflux(payload, 1)) {
-            successCount++;
-            Serial.printf("[Queue] ✓ Sent queued reading from %lu\n", reading.timestamp);
-        } else {
-            failCount++;
-            Serial.printf("[Queue] ✗ Failed to send queued reading from %lu\n", reading.timestamp);
-            
-            // Re-queue the failed reading (put it back at front)
-            // Note: This will be lost if queue is full, but that's acceptable
-            // to prevent infinite loops
-            break;  // Stop trying if network is still down
-        }
-        
-        delay(100);  // Small delay between requests to avoid overwhelming server
     }
-    
-    unsigned long elapsed = millis() - startTime;
-    Serial.printf("[Queue] Drain complete: %d sent, %d failed, %u remaining (took %lu ms)\n",
-                  successCount, failCount, queue.count(), elapsed);
+
+    return result;
+}
+
+DrainResult DatabaseClient::drainQueue(const String& deviceId, ReadingQueue& queue,
+                                       size_t maxReadings) {
+    if (queue.isEmpty()) {
+        return DrainResult{0, 0, false, false};
+    }
+
+    unsigned long startTime = millis();
+
     Serial.println(F("─────────────────────────────────────"));
-    
-    return successCount;
+    Serial.printf("[Queue] Draining queue (%u readings)...\n", (unsigned)queue.count());
+
+    // Room for a whole batch if the heap has it; otherwise one line at a time
+    // from the stack, which is slower but still makes progress.
+    char   single[core::LINE_BUFFER_SIZE];
+    size_t cap = maxReadings * 160;
+    char*  heapBuf = (cap > sizeof(single)) ? (char*)malloc(cap) : nullptr;
+    char*  buf = heapBuf ? heapBuf : single;
+    if (!heapBuf) cap = sizeof(single);
+
+    DrainResult result = core::drainRing(
+        queue, deviceId.c_str(), DEVICE_LOCATION,
+        (uint32_t)time(nullptr), millis(), maxReadings, buf, cap,
+        [this](const char* body) {
+            yield();
+            return postToInflux(body, 1);  // one attempt: do not block for long
+        });
+
+    free(heapBuf);
+
+    if (result.waitingForClock) {
+        Serial.println(F("[Queue] Waiting for the clock to be set before sending"));
+    }
+    Serial.printf("[Queue] Drain complete: %d sent, %d rejected, %u remaining%s (took %lu ms)\n",
+                  result.sent, result.rejected, (unsigned)queue.count(),
+                  result.stalled ? ", server unreachable" : "",
+                  millis() - startTime);
+    Serial.println(F("─────────────────────────────────────"));
+
+    return result;
 }
