@@ -3,7 +3,6 @@
 # Runs once at boot to log why the system started
 
 STARTUP_LOG="/mnt/sensor-data/logs/startup_history.log"
-UPTIME_THRESHOLD=300  # 5 minutes - if last boot was < 5 min ago, it was a crash
 
 log_startup() {
     local timestamp=$(date +'%Y-%m-%d %H:%M:%S')
@@ -64,7 +63,6 @@ log_startup() {
     
     # Check USB drive mount status
     if mountpoint -q /mnt/sensor-data; then
-        local mount_time=$(stat -c %Y /mnt/sensor-data 2>/dev/null)
         echo "USB Drive: MOUNTED at /mnt/sensor-data" >> "$STARTUP_LOG"
     else
         echo "USB Drive: NOT MOUNTED - CRITICAL" >> "$STARTUP_LOG"

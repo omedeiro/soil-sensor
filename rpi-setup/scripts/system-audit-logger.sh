@@ -87,6 +87,7 @@ check_backup_config() {
     if [ -z "$INFLUX_ADMIN_TOKEN" ]; then
         # Try to load from environment
         if [ -f /etc/environment ]; then
+            # shellcheck disable=SC2046  # one KEY=value line, split on purpose
             export $(grep INFLUX_ADMIN_TOKEN /etc/environment | xargs)
         fi
     fi

@@ -25,7 +25,7 @@ matching skill before doing the work rather than guessing.
 
 1. `git checkout -b feature/<name>` (or `fix/`, `docs/`, `hotfix/`)
 2. Make changes; for dashboards: edit `sensors-config.json` → `./scripts/validate-config.py` → `./scripts/generate-dashboard.py` → deploy
-3. Optional version bump: `./scripts/bump-version.sh <major|minor|patch> [firmware|system|docs]`
+3. New changelog entries go under `## [Unreleased]` in `docs/CHANGELOG.md`. To cut a release: `./scripts/bump-version.sh <major|minor|patch> [firmware]` (the system version lives only in `VERSION`, the firmware version only in `firmware/src/config.h`)
 4. `./scripts/run-ci-checks.sh` — runs exactly what CI runs, minus the firmware build
 5. `git push -u origin <branch>` then `gh pr create` with summary/changes/testing checklist
 6. Merge with `gh pr merge --squash` after review
@@ -37,7 +37,7 @@ Six jobs run on every push and PR; none of them need the Pi.
 | Job | Checks |
 | --- | ------ |
 | **Dashboards** | `validate-config.py`; all tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match `generate-dashboard.py` output; `check-no-data-panels.py`; `tests/test-no-data-checker.sh` |
-| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `tests/test-install-backup.sh`, `py_compile` on every `.py` |
+| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=warning` (settings in `.shellcheckrc`), `ruff check` (rules in `ruff.toml`), `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `tests/test-install-backup.sh`, `scripts/check-versions.sh` and `tests/test-bump-version.sh`, `py_compile` on every `.py` |
 | **Backup & restore** | `tests/test-backup-restore.sh`: the real `sensor-backup.sh` and `restore-influxdb.sh` against a scratch InfluxDB whose binaries are lifted from the image `rpi-setup/docker-compose.yml` pins, plus restic |
 | **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys, firmware credentials, literal `user:password` on curl, Grafana/InfluxDB admin passwords; `tests/test-check-secrets.sh` proves each rule |
 | **Gitleaks** | pinned gitleaks with `.gitleaks.toml` over the working tree and over the commits the PR or push adds (not the old history) |
@@ -48,7 +48,9 @@ panel-health monitor: it compares every dashboard query against
 `influx-schema.json` (measurements/tags/fields as actually written by the
 firmware and the Pi collectors) and `sensors-config.json`. A query filtering on
 a field nothing writes — or on a *tag* via `_field ==` — fails the build.
-Run everything locally with `./scripts/run-ci-checks.sh`.
+Run everything locally with `./scripts/run-ci-checks.sh`. A check whose tool is not installed is reported as skipped, not passed.
+
+Actions are pinned by commit and the pip tools CI installs (PlatformIO, ruff, shellcheck) by version in `.github/requirements-ci.txt`; Dependabot (`.github/dependabot.yml`) proposes the updates. Every job has a `timeout-minutes`.
 
 ## Architecture
 

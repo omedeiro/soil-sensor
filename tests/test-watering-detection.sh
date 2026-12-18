@@ -6,7 +6,6 @@ set -e
 # Configuration
 INFLUX_URL="http://10.128.198.28:8086"
 INFLUX_ORG="soil-monitoring"
-INFLUX_BUCKET="sensor-readings"
 
 # Check for token
 if [ -z "$INFLUX_TOKEN" ]; then

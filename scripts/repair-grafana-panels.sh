@@ -19,7 +19,6 @@ set -euo pipefail
 
 # Configuration
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # Scripts
 PANEL_CHECKER="${SCRIPT_DIR}/check-grafana-panels.py"
@@ -41,7 +40,6 @@ GREEN='\033[92m'
 YELLOW='\033[93m'
 RED='\033[91m'
 BLUE='\033[94m'
-CYAN='\033[96m'
 RESET='\033[0m'
 
 # Usage help
@@ -332,6 +330,7 @@ if [[ "$ENABLE_NOTIFICATIONS" == "true" ]]; then
     
     log_info "Sending Slack notification (severity: $severity)"
     
+    # shellcheck disable=SC2337  # the alert script has finished writing by the time grep exits
     if "$SLACK_SCRIPT" \
         --severity "$severity" \
         --title "Grafana Panel Health Alert" \

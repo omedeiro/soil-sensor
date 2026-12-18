@@ -4,7 +4,6 @@
 set -e
 
 GRAFANA_INI="/etc/grafana/grafana.ini"
-OVERRIDE_FILE="/tmp/grafana.ini.override"
 
 echo "Applying Grafana configuration overrides..."
 

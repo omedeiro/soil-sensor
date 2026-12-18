@@ -57,7 +57,7 @@ PANELS_SKIPPED=0
 # Temporary files
 DASHBOARDS_LIST=$(mktemp)
 PANEL_QUERIES=$(mktemp)
-trap "rm -f $DASHBOARDS_LIST $PANEL_QUERIES" EXIT
+trap 'rm -f "$DASHBOARDS_LIST" "$PANEL_QUERIES"' EXIT
 
 # Fetch all dashboards
 echo "Fetching dashboard list..."
@@ -125,7 +125,7 @@ for row in $(jq -r '.[] | @base64' "$DASHBOARDS_LIST"); do
         fi
         
         # Skip queries with Grafana variables (can't test these via API)
-        if echo "$query" | grep -qE '\$\{[^}]+\}|v\.timeRange'; then
+        if grep -qE '\$\{[^}]+\}|v\.timeRange' <<< "$query"; then
             echo -e "    ${BLUE}⊘ $panel_title (${panel_type}): Skipped (uses Grafana variables)${NC}"
             PANELS_SKIPPED=$((PANELS_SKIPPED + 1))
             continue

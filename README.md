@@ -1,4 +1,4 @@
-# 🌱 Soil Moisture Monitoring System — v2.12.1
+# 🌱 Soil Moisture Monitoring System
 
 A production-grade, multi-sensor soil moisture monitoring system built with **ESP8266** microcontrollers, **InfluxDB**, and **Grafana**, hosted on a **Raspberry Pi 5**.
 
@@ -39,7 +39,7 @@ Each soil sensor reads moisture every 5 minutes and posts data to a central time
 
 ## Features
 
-### ESP8266 Firmware (v2.3.0)
+### ESP8266 Firmware
 - **Multi-sensor support** — unlimited ESP8266 sensors, each identified by `DEVICE_ID`
 - **Soil or climate boards** — compile-time `DEVICE_TYPE` switch selects a capacitive soil probe (A0) or a **DHT22/AM2302** ambient temperature + humidity sensor (writes the `climate_reading` measurement)
 - **WiFi stability** — scan-before-connect, exponential backoff reconnect (5s→60s), max TX power
@@ -51,7 +51,7 @@ Each soil sensor reads moisture every 5 minutes and posts data to a central time
 - **NTP timestamps** — every reading is UTC-timestamped
 - **Boot diagnostics** — device ID, MAC address, crash reason printed on every boot
 
-### Raspberry Pi Server (v2.12.1)
+### Raspberry Pi Server
 - **InfluxDB 2.x backend** — time-series storage on USB drive, 365-day retention
 - **Grafana dashboards (6 total)** — soil moisture with **Pi uptime panel** plus **ambient temperature/humidity panels**, sensor details, system health, alerts, mobile view, Pi health
 - **Cloudflare Tunnel** — public HTTPS access via `soil.owenmedeiros.com` (anonymous read-only viewing)
@@ -537,7 +537,7 @@ Nothing in CI talks to the Pi — all of it works on the repository alone.
 | Job | What it checks |
 |-----|----------------|
 | **Dashboards** | `sensors-config.json` validates; every tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match what `generate-dashboard.py` produces; no panel would render "No Data"; the panel checker's own self-test |
-| **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, the flash script's offline tests (`tests/test-flash-fleet.sh`), the alerting scripts over multi-run sequences against mock InfluxDB and Slack (`tests/test-alert-state.py`), the backup installer's tests, every `.py` compiles |
+| **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at warning severity, `ruff check` on every `.py`, `VERSION` agrees with the changelog, the flash script's offline tests (`tests/test-flash-fleet.sh`), the alerting scripts over multi-run sequences against mock InfluxDB and Slack (`tests/test-alert-state.py`), the backup installer's tests, every `.py` compiles |
 | **Backup & restore** | `sensor-backup.sh` and `restore-influxdb.sh` against a real InfluxDB of the version the Pi runs: a backup is taken, copied to a restic repository, restored as a rehearsal, used to put deleted readings back and to rebuild an empty database (`tests/test-backup-restore.sh`) |
 | **Secret scan** | no InfluxDB token, Slack webhook, inline systemd secret, private key, firmware credential, literal `user:password` or admin password in tracked files |
 | **Gitleaks** | the same question asked of every commit a pull request adds, so a secret that is committed and then removed is still caught |
@@ -622,30 +622,27 @@ sudo systemctl restart influxdb grafana-server cloudflared
 
 ## Development & Releases
 
-### Version Bump Automation
+### Versions and Releases
 
-Use the automated version bump script to update all version references consistently:
+There are two version numbers, each written in one place:
+
+| Version | Where | What it covers |
+|---|---|---|
+| System | [`VERSION`](VERSION) | The Pi scripts, dashboards and docs. Matches the newest release in [docs/CHANGELOG.md](docs/CHANGELOG.md) |
+| Firmware | `FIRMWARE_VERSION` in `firmware/src/config.h` | What the boards run. Each board reports it, with the build's commit, as `fw_version` in its heartbeat |
+
+Nothing else states a version; `scripts/check-versions.sh` fails CI if a copy creeps back in.
+
+New changelog entries go under `## [Unreleased]`. To cut a release:
 
 ```bash
-# Bump minor version for system/infrastructure updates
-./scripts/bump-version.sh minor system  # 2.5.0 → 2.6.0
-
-# Bump minor version for firmware updates
-./scripts/bump-version.sh minor firmware  # 2.2.0 → 2.3.0
-
-# Bump patch version for docs/bug fixes
-./scripts/bump-version.sh patch docs  # 2.5.0 → 2.5.1
+./scripts/bump-version.sh minor --dry-run   # show what would change
+./scripts/bump-version.sh minor             # system: VERSION, and [Unreleased] becomes the new release
+./scripts/bump-version.sh minor firmware    # the same, and FIRMWARE_VERSION too
 ```
 
-**What it updates automatically:**
-- `CHANGELOG.md` — Adds new version entry
-- `README.md` — Updates version headers
-- `firmware/src/config.h` — Updates firmware version (if firmware bump)
-- `grafana-dashboards/README.md` — Updates dashboard suite version
-
 **After running the script:**
-1. Edit `CHANGELOG.md` and replace "TODO: Add changes here" with actual changes
-2. Review changes: `git diff`
+1. Review changes: `git diff`
 3. Commit and create PR: See [docs/BRANCH_PROTECTION.md](docs/BRANCH_PROTECTION.md)
 
 ### Branch Protection

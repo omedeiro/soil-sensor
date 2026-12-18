@@ -5,10 +5,11 @@ Collects Raspberry Pi system metrics and sends to InfluxDB
 Runs every 60 seconds via systemd timer
 """
 
-import psutil
-import time
 import os
 import socket
+import time
+
+import psutil
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.write_api import SYNCHRONOUS
 
@@ -25,10 +26,10 @@ def get_cpu_temperature():
     """Get CPU temperature in Celsius (Raspberry Pi specific)"""
     try:
         # Raspberry Pi thermal zone
-        with open('/sys/class/thermal/thermal_zone0/temp', 'r') as f:
+        with open('/sys/class/thermal/thermal_zone0/temp') as f:
             temp = float(f.read().strip()) / 1000.0
             return temp
-    except:
+    except Exception:
         return None
 
 def collect_metrics():
@@ -57,7 +58,7 @@ def collect_metrics():
         metrics['disk_used_gb'] = disk.used / (1024 * 1024 * 1024)
         metrics['disk_free_gb'] = disk.free / (1024 * 1024 * 1024)
         metrics['disk_percent'] = disk.percent
-    except:
+    except Exception:
         # Fallback to root filesystem
         disk = psutil.disk_usage('/')
         metrics['disk_used_gb'] = disk.used / (1024 * 1024 * 1024)
