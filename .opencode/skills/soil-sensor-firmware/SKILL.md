@@ -70,8 +70,8 @@ diagnosing WiFi issues remotely.
   180 s in the `SoilSensor-Setup` portal. The portal only appears when
   `WIFI_SSID` is empty.
 - `ENABLE_WIFI_DIAGNOSTICS` enables detailed WiFi logging (disconnect reasons, RSSI)
-- `QUEUE_FAILED_READINGS` queues up to 20 readings during database outages
-- `MAX_QUEUE_SIZE` sets maximum queued readings (default: 20)
+- `QUEUE_FAILED_READINGS` queues up to 144 readings (12 hours) during WiFi or database outages
+- `MAX_QUEUE_SIZE` sets maximum queued readings (default: 144)
 - Net effect: sensors survive power cycles and can be unplugged/moved to any
   outlet; they rejoin WiFi automatically.
 

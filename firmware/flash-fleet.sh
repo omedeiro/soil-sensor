@@ -138,7 +138,7 @@ flash_one() {
   esac
   # Device-type check via LINKED SYMBOLS, not strings. String markers are
   # unreliable here: the web dashboard embeds both "moisture=" and "humidity="
-  # regardless of type, and CLIMATE_MEASUREMENT is a constant present in every
+  # regardless of type, and the climate measurement name is present in every
   # build. The DHT library, however, is only linked when DEVICE_TYPE is climate.
   # Count into a variable first — `nm | grep -c` under `set -o pipefail` would
   # SIGPIPE and misreport.

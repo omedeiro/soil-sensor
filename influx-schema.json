@@ -21,21 +21,21 @@
   "measurements": {
     "sensor_reading": {
       "description": "Soil moisture reading, posted every 5 minutes by each soil sensor.",
-      "producer": "firmware/src/database_client.cpp :: DatabaseClient::buildLineProtocol",
+      "producer": "firmware/lib/sensor_core/sensor_core.cpp :: core::formatReadingLine",
       "tags": ["device_id", "location"],
       "fields": ["moisture", "raw_adc", "uptime", "crashes", "rssi", "free_heap"]
     },
     "climate_reading": {
       "description": "Temperature/humidity reading from the DHT22 climate sensors.",
-      "producer": "firmware/src/database_client.cpp :: DatabaseClient::buildClimateLineProtocol",
+      "producer": "firmware/lib/sensor_core/sensor_core.cpp :: core::formatReadingLine",
       "tags": ["device_id", "location"],
       "fields": ["temperature_c", "temperature_f", "humidity", "uptime", "rssi", "free_heap"]
     },
     "sensor_heartbeat": {
       "description": "Liveness beacon written by every sensor, independent of readings.",
-      "producer": "firmware/src/heartbeat.cpp :: HeartbeatManager::buildLineProtocol",
+      "producer": "firmware/lib/sensor_core/sensor_core.cpp :: core::formatHeartbeatLine",
       "tags": ["device_id", "location"],
-      "fields": ["uptime", "free_heap", "rssi", "heartbeat_count"]
+      "fields": ["uptime", "free_heap", "rssi", "heartbeat_count", "fw_version"]
     },
     "sensor_diagnostics": {
       "description": "Discrete diagnostic events (crash, wifi reconnect, queue overflow, ...). The event kind is the 'event_type' TAG, not a field.",

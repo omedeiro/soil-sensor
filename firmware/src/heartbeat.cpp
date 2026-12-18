@@ -4,6 +4,9 @@
  */
 
 #include "heartbeat.h"
+#include <time.h>
+#include <sensor_core.h>
+#include "wifi_stability.h"  // WIFI_IS_CONNECTED
 
 HeartbeatManager::HeartbeatManager()
     : heartbeatInterval(HEARTBEAT_INTERVAL_MS),
@@ -30,8 +33,9 @@ void HeartbeatManager::loop() {
         return;
     }
     
-    // Only send if WiFi connected (don't queue heartbeats)
-    if (WiFi.status() != WL_CONNECTED) {
+    // Only send if WiFi connected (don't queue heartbeats). Same test as the
+    // readings use, so a board that needs the IP fallback still shows as online.
+    if (!(WIFI_IS_CONNECTED())) {
         return;
     }
     
@@ -39,7 +43,7 @@ void HeartbeatManager::loop() {
 }
 
 bool HeartbeatManager::sendNow() {
-    if (WiFi.status() != WL_CONNECTED) {
+    if (!(WIFI_IS_CONNECTED())) {
         return false;
     }
     
@@ -47,32 +51,18 @@ bool HeartbeatManager::sendNow() {
 }
 
 String HeartbeatManager::buildLineProtocol() {
-    // InfluxDB Line Protocol:
-    // sensor_heartbeat,device_id=X,location=Y uptime=N,free_heap=M,rssi=R,queue_size=Q timestamp
-    
-    String payload = "sensor_heartbeat,device_id=" + deviceId;
-    
-    #ifdef DEVICE_LOCATION
-    payload += ",location=" + String(DEVICE_LOCATION);
-    #endif
-    
-    payload += " ";
-    
-    // Fields (minimal to keep payload small)
-    unsigned long uptime = millis() / 1000;
-    int freeHeap = ESP.getFreeHeap();
-    int rssi = WiFi.RSSI();
-    
-    payload += "uptime=" + String(uptime) + "i,";
-    payload += "free_heap=" + String(freeHeap) + "i,";
-    payload += "rssi=" + String(rssi) + "i,";
-    payload += "heartbeat_count=" + String(heartbeatCount + 1) + "i";
-    
-    // Timestamp
-    unsigned long timestamp = time(nullptr);
-    payload += " " + String(timestamp);
-    
-    return payload;
+    // sensor_heartbeat,device_id=X,location=Y uptime=N,free_heap=M,rssi=R,heartbeat_count=C,fw_version="V" [timestamp]
+    // The timestamp is left off until NTP has synced, so InfluxDB stamps the
+    // point on arrival instead of filing it under 1970.
+    uint32_t now = (uint32_t)time(nullptr);
+
+    char line[core::LINE_BUFFER_SIZE];
+    core::formatHeartbeatLine(line, sizeof(line),
+                              deviceId.c_str(), DEVICE_LOCATION,
+                              millis() / 1000, ESP.getFreeHeap(), WiFi.RSSI(),
+                              heartbeatCount + 1, FIRMWARE_VERSION_FULL,
+                              core::isValidEpoch(now) ? now : 0);
+    return String(line);
 }
 
 bool HeartbeatManager::sendHeartbeat() {
@@ -81,6 +71,9 @@ bool HeartbeatManager::sendHeartbeat() {
     #endif
     
     String payload = buildLineProtocol();
+    if (payload.length() == 0) {
+        return false;  // no device id yet
+    }
     
     // Build URL
     String url = String(DB_SERVER_URL);

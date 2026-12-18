@@ -9,127 +9,59 @@
 #include <Arduino.h>
 #include <ESP8266HTTPClient.h>
 #include <WiFiClient.h>
+#include <sensor_core.h>
 #include "config.h"
-#include "reading_queue.h"
+
+// Readings that could not be delivered, oldest first. Held in RAM, so a reboot
+// or power cut still loses them.
+typedef core::ReadingRing<MAX_QUEUE_SIZE> ReadingQueue;
+
+typedef core::DrainResult DrainResult;
 
 class DatabaseClient {
 public:
     DatabaseClient();
-    
-    /**
-     * Send a sensor reading to InfluxDB
-     * 
-     * @param deviceId Unique identifier for this sensor
-     * @param timestamp Unix timestamp of the reading
-     * @param raw Raw ADC value (0-1023)
-     * @param moisture Calculated moisture percentage (0-100)
-     * @param uptime Device uptime in seconds
-     * @param crashes Crash counter
-     * @param rssi WiFi signal strength in dBm
-     * @param freeHeap Free heap memory in bytes
-     * @param queueOnFail If true, add to queue on failure
-     * @return true if successful, false otherwise
-     */
-    bool sendReading(
-        const String& deviceId,
-        unsigned long timestamp,
-        int raw,
-        float moisture,
-        unsigned long uptime,
-        int crashes,
-        int rssi,
-        int freeHeap,
-        bool queueOnFail = true
-    );
 
     /**
-     * Send an ambient climate (DHT22) reading to InfluxDB.
-     * Writes to the CLIMATE_MEASUREMENT measurement with temperature_c,
-     * temperature_f and humidity float fields plus diagnostics.
+     * Send one reading to InfluxDB (up to 3 attempts).
      *
-     * @param deviceId Unique identifier for this sensor
-     * @param timestamp Unix timestamp of the reading
-     * @param temperatureC Temperature in degrees Celsius
-     * @param temperatureF Temperature in degrees Fahrenheit
-     * @param humidity Relative humidity percentage (0-100)
-     * @param uptime Device uptime in seconds
-     * @param rssi WiFi signal strength in dBm
-     * @param freeHeap Free heap memory in bytes
-     * @param queueOnFail If true, add to queue on failure
-     * @return true if successful, false otherwise
+     * A reading taken before the clock was set is back-dated from the current
+     * clock; if the clock is still unknown it is sent without a timestamp and
+     * InfluxDB stamps it on arrival.
+     *
+     * @return Ok, Retry (queue it and try later) or Rejected (drop it).
      */
-    bool sendClimateReading(
-        const String& deviceId,
-        unsigned long timestamp,
-        float temperatureC,
-        float temperatureF,
-        float humidity,
-        unsigned long uptime,
-        int rssi,
-        int freeHeap,
-        bool queueOnFail = true
-    );
-    
+    core::WriteResult sendReading(const String& deviceId, const core::Reading& reading);
+
     /**
-     * Attempt to drain the reading queue (non-blocking with time limit)
-     * @param queue The queue to drain
-     * @param maxTimeMs Maximum time to spend draining (default: MAX_DRAIN_TIME_MS)
-     * @param maxReadings Maximum readings to drain in this call (default: MAX_DRAIN_PER_LOOP)
-     * @return Number of readings successfully sent
+     * Send the oldest queued readings in a single request and remove them only
+     * once InfluxDB has answered (core::drainRing). A reading is never removed
+     * because of a network or server failure.
+     *
+     * Readings whose time is still unknown (taken before NTP synced, and the
+     * clock is still not set) are left in place until it is.
      */
-    int drainQueue(ReadingQueue& queue, unsigned long maxTimeMs = MAX_DRAIN_TIME_MS, int maxReadings = MAX_DRAIN_PER_LOOP);
-    
+    DrainResult drainQueue(const String& deviceId, ReadingQueue& queue,
+                           size_t maxReadings = MAX_DRAIN_PER_LOOP);
+
     /**
-     * Get the device ID (either auto-generated from MAC or custom)
-     * @return Device ID string
+     * Get the device ID (either auto-generated from MAC or custom).
+     * Does not need a WiFi connection.
      */
     static String getDeviceId();
 
 private:
     WiFiClient wifiClient;
     HTTPClient http;
-    
-    /**
-     * Convert MAC address to hex string
-     * @return MAC address as string (e.g., "40915141d997")
-     */
+
+    /** MAC address as lowercase hex (e.g., "40915141d997"). */
     static String getMacAddress();
-    
-    /**
-     * Build InfluxDB line protocol string
-     */
-    String buildLineProtocol(
-        const String& deviceId,
-        unsigned long timestamp,
-        int raw,
-        float moisture,
-        unsigned long uptime,
-        int crashes,
-        int rssi,
-        int freeHeap
-    );
 
     /**
-     * Build InfluxDB line protocol string for a climate (DHT22) reading
+     * POST line protocol to InfluxDB. Retries only failures that can succeed
+     * later; a payload InfluxDB rejects is not sent again.
      */
-    String buildClimateLineProtocol(
-        const String& deviceId,
-        unsigned long timestamp,
-        float temperatureC,
-        float temperatureF,
-        float humidity,
-        unsigned long uptime,
-        int rssi,
-        int freeHeap
-    );
-    
-    /**
-     * Send data to InfluxDB with retry logic
-     * @param payload InfluxDB line protocol string
-     * @param maxRetries Maximum number of retry attempts
-     * @return true if successful
-     */
-    bool postToInflux(const String& payload, int maxRetries = 3);
+    core::WriteResult postToInflux(const char* payload, int maxAttempts);
 };
 
 #endif // DATABASE_CLIENT_H

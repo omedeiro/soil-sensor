@@ -4,6 +4,8 @@
  */
 
 #include "diagnostics.h"
+#include <time.h>
+#include <sensor_core.h>
 
 DiagnosticsManager::DiagnosticsManager()
     : queueHead(0),
@@ -262,8 +264,11 @@ String DiagnosticsManager::buildLineProtocol(const DiagnosticEvent& event) {
     payload += "rssi=" + String(event.rssi) + "i,";
     payload += "queue_size=" + String(event.queueSize) + "i";
     
-    // Timestamp
-    payload += " " + String(event.timestamp);
+    // Timestamp. Left off until NTP has synced, so InfluxDB stamps the event
+    // on arrival instead of filing it under 1970.
+    if (core::isValidEpoch(event.timestamp)) {
+        payload += " " + String(event.timestamp);
+    }
     
     return payload;
 }
