@@ -125,6 +125,14 @@ jobs:
       - name: Version script tests
         run: ./tests/test-bump-version.sh
 
+      # Every relative link in the Markdown files points at a file, and at a
+      # heading, that exists. Offline: external URLs are not fetched.
+      - name: Doc links
+        run: ./scripts/check-doc-links.py
+
+      - name: Doc link checker self-test
+        run: ./tests/test-check-doc-links.sh
+
       - name: Python syntax
         run: |
           status=0

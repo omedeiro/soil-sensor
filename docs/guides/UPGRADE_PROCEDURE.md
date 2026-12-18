@@ -663,7 +663,7 @@ Your upgrade is successful if:
 
 ## 📞 Troubleshooting
 
-See [DIAGNOSTICS_REFERENCE.md](DIAGNOSTICS_REFERENCE.md) for detailed troubleshooting guide.
+See [DIAGNOSTICS_REFERENCE.md](../reference/DIAGNOSTICS_REFERENCE.md) for detailed troubleshooting guide.
 
 Common issues:
 
@@ -680,10 +680,10 @@ Common issues:
 
 ## 📚 Related Documentation
 
-- [DIAGNOSTICS_REFERENCE.md](DIAGNOSTICS_REFERENCE.md) - Complete diagnostic events reference
-- [README.md](../README.md) - Project overview and setup
-- [AGENTS.md](../AGENTS.md) - Agent instructions and technical reference
-- [docs/README.md](../docs/README.md) - WiFi stability, Grafana Cloud, InfluxDB notes
+- [DIAGNOSTICS_REFERENCE.md](../reference/DIAGNOSTICS_REFERENCE.md) - Complete diagnostic events reference
+- [README.md](../../README.md) - Project overview and setup
+- [AGENTS.md](../../AGENTS.md) - Agent instructions and technical reference
+- [docs/README.md](../README.md) - WiFi stability, Grafana Cloud, InfluxDB notes
 
 ---
 

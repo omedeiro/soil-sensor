@@ -191,6 +191,8 @@ run_check "Legacy monitor removal tests"      ./tests/test-remove-legacy-monitor
 run_check "Backup installer tests"            ./tests/test-install-backup.sh
 run_check "Versions are consistent"           ./scripts/check-versions.sh
 run_check "Version script tests"              ./tests/test-bump-version.sh
+run_check "Doc links"                         ./scripts/check-doc-links.py
+run_check "Doc link checker self-test"        ./tests/test-check-doc-links.sh
 if command -v influxd > /dev/null 2>&1 && command -v influx > /dev/null 2>&1; then
     run_check "Backup and restore tests"      ./tests/test-backup-restore.sh
 else

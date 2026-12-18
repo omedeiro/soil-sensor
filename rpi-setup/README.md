@@ -2,6 +2,15 @@
 
 Scripts for installing and configuring the Soil Moisture Monitoring System on Raspberry Pi 5.
 
+> **Two install paths are documented here, and only one is in service.** The Pi
+> was rebuilt with InfluxDB in Docker ([RECOVERY.md](RECOVERY.md),
+> [`docker-compose.yml`](docker-compose.yml)). `install.sh` below is the older
+> native (apt) install. The systemd units in `systemd/` are templates: not all
+> of them are installed on the Pi. What was actually found there is recorded in
+> [`.claude/skills/pi-access/SKILL.md`](../.claude/skills/pi-access/SKILL.md);
+> check with `./install-health-timers.sh --check` and `./install-backup.sh --check`
+> before assuming a unit is running.
+
 ---
 
 ## Quick Start
