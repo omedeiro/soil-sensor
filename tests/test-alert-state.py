@@ -320,6 +320,30 @@ def moisture_recovery_rearms() -> None:
         b.close()
 
 
+def moisture_decimal_threshold() -> None:
+    print("moisture: a threshold with a decimal point")
+    b = Bench("healthy")
+    try:
+        # The bug: bash integer arithmetic on "44.5" failed for every plant,
+        # each was skipped, and the check exited 0 having checked nothing.
+        b.scenario("healthy", soil={"sensor-2": (44.2, 2)})
+        posts = b.run(MOISTURE, "--threshold", "44.5", "--hysteresis", "2.5")
+        body = text(posts)
+        check("the check runs without a shell error",
+              "arithmetic" not in b.last.stderr and "syntax error" not in b.last.stderr, b.last.stderr[-300:])
+        check("the plant below 44.5 alerts", len(posts) == 1 and "sensor-2" in body and "44.5" in body, body)
+        check("exit code says a plant is dry", b.last.returncode == 1, str(b.last.returncode))
+        b.scenario("healthy", soil={"sensor-2": (46.9, 2)})
+        posts = b.run(MOISTURE, "--threshold", "44.5", "--hysteresis", "2.5")
+        check("46.9 is below the re-arm point of 47: still armed, no recovery notice",
+              posts == [] and "dry-sensor-2.state" in b.files(), str(b.files()))
+        b.scenario("healthy", soil={"sensor-2": (47.0, 2)})
+        posts = b.run(MOISTURE, "--threshold", "44.5", "--hysteresis", "2.5")
+        check("47.0 re-arms", len(posts) == 1 and "Recovered" in title(posts) and b.files() == [], title(posts))
+    finally:
+        b.close()
+
+
 def moisture_slack_failure_is_retried() -> None:
     print("moisture: an alert Slack did not accept is sent on the next run")
     b = Bench("dry")
@@ -386,6 +410,7 @@ def main() -> int:
         health_options,
         moisture_reminders_are_per_plant,
         moisture_recovery_rearms,
+        moisture_decimal_threshold,
         moisture_slack_failure_is_retried,
         slack_endpoint_that_never_answers,
     ):

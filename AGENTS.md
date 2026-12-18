@@ -32,12 +32,13 @@ matching skill before doing the work rather than guessing.
 
 ## CI (`.github/workflows/ci.yml`)
 
-Five jobs run on every push and PR; none of them need the Pi.
+Six jobs run on every push and PR; none of them need the Pi.
 
 | Job | Checks |
 | --- | ------ |
 | **Dashboards** | `validate-config.py`; all tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match `generate-dashboard.py` output; `check-no-data-panels.py`; `tests/test-no-data-checker.sh` |
-| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `py_compile` on every `.py` |
+| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `tests/test-install-backup.sh`, `py_compile` on every `.py` |
+| **Backup & restore** | `tests/test-backup-restore.sh`: the real `sensor-backup.sh` and `restore-influxdb.sh` against a scratch InfluxDB whose binaries are lifted from the image `rpi-setup/docker-compose.yml` pins, plus restic |
 | **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys, firmware credentials, literal `user:password` on curl, Grafana/InfluxDB admin passwords; `tests/test-check-secrets.sh` proves each rule |
 | **Gitleaks** | pinned gitleaks with `.gitleaks.toml` over the working tree and over the commits the PR or push adds (not the old history) |
 | **Firmware** | `pio test -e native` (host unit tests for `firmware/lib/sensor_core`), then `pio run -e esp8266` against `secrets.h.example` for both device types (soil, and climate via `-DDEVICE_TYPE=1`) |
@@ -86,6 +87,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 13. **Alert state in /tmp:** rate-limit and alert-state files belong on `/mnt/sensor-data` — a reboot must not reset a 24h suppression window. Alert state is per sensor and per plant (`down-<id>.state`, `dry-<id>.state`), cleared on recovery; never key it on a set of sensors or stamp plants an alert did not name. After touching `check-sensor-health.sh`, `check-soil-moisture.sh` or `send-slack-alert.sh`, run `./tests/test-alert-state.py`
 14. **Querying a field nothing writes:** a dashboard query filtering on an unknown `_field` (or on a *tag* such as `event_type` via `_field ==`) renders "No Data" forever. `influx-schema.json` is the contract; `./scripts/check-no-data-panels.py` enforces it in CI. When firmware starts writing a new field, add it to `influx-schema.json` in the same commit
 15. **Hard-coded `aggregateWindow` on a time-picker panel:** a query over `v.timeRangeStart`/`v.timeRangeStop` with a fixed `every: 5m` returns more points than Grafana will draw once the range is long enough, and the panel is truncated with "A query returned too many datapoints". Use `every: v.windowPeriod` and set the panel's min interval (`"interval": "5m"`) to the sensor's sample rate. Fixed windows are fine only on queries with a fixed `range(start: -6h)`
+16. **Restoring InfluxDB by hand:** never move, copy or unpack files into `/mnt/sensor-data/influxdb`. An `influx backup` is not a copy of the data directory. Use `rpi-setup/scripts/restore-influxdb.sh` (`--verify` to rehearse, `--bucket` to put readings back, `--full` for a new drive). After touching it or `sensor-backup.sh`, run `./tests/test-backup-restore.sh` (needs `influxd` and `influx` on `PATH`; CI runs it against the pinned image), and re-run `sudo ./rpi-setup/install-backup.sh` on the Pi, because the timer runs the copy in `/usr/local/bin`
 
 ## System Information
 
@@ -119,7 +121,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 - `docs/README.md` — Technical documentation (WiFi stability, Grafana Cloud setup, InfluxDB notes)
 - `docs/guides/TROUBLESHOOTING_NO_DATA.md` — Panel health troubleshooting guide (v2.9.0)
 - `influx-schema.json` — InfluxDB measurements/tags/fields as written by the firmware and Pi collectors (checked in CI)
-- `.github/workflows/ci.yml` — CI: dashboards, shell/python, secret scan, gitleaks, firmware build
+- `.github/workflows/ci.yml` — CI: dashboards, shell/python, backup and restore, secret scan, gitleaks, firmware build
 - `docs/guides/SLACK_NOTIFICATIONS.md` — Slack alerting: low moisture, sensor down, system down
 - `grafana-dashboards/README.md` — Dashboard installation, customization, and alert setup
 - `README.md` — Project overview and setup instructions

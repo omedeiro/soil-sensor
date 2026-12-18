@@ -332,15 +332,11 @@ log_info "System metrics collector timer enabled (starts after InfluxDB token co
 
 log_section "Step 7/8: Installing Backup System"
 
-log_info "Installing backup scripts..."
-cp scripts/sensor-backup.sh /usr/local/bin/
-chmod +x /usr/local/bin/sensor-backup.sh
-cp systemd/sensor-backup.service /etc/systemd/system/
-cp systemd/sensor-backup.timer /etc/systemd/system/
-
-systemctl daemon-reload
-systemctl enable sensor-backup.timer
-systemctl start sensor-backup.timer
+log_info "Installing backup and restore scripts..."
+# install-backup.sh copies the scripts and units, enables the timer and reports
+# what is still unconfigured (off-device copy, heartbeat). Its exit code only
+# says whether anything is missing, which is expected on a fresh install.
+bash ./install-backup.sh || log_warn "Backup installed, but not fully configured (see above)"
 
 log_info "Backup scheduled for daily at 3:00 AM"
 

@@ -58,7 +58,7 @@ Each soil sensor reads moisture every 5 minutes and posts data to a central time
 - **Enhanced logging system** — boot tracking, filesystem corruption detection, Grafana failure logging, log rotation
 - **Anonymous access** — view-only Grafana dashboards without login (Viewer role)
 - **System metrics** — CPU, RAM, disk, temperature monitoring via Python collector (60s interval)
-- **Automated backups** — daily Pi backup via systemd timer
+- **Automated backups** — nightly Pi backup with a tested restore, an off-device copy (restic) and a dead-man heartbeat
 - **Health monitoring** — auto-restart InfluxDB/Grafana on failure (3 failures in 10 min triggers reboot)
 
 ---
@@ -71,7 +71,7 @@ soil-sensor/
 ├── influx-schema.json            # ← InfluxDB measurements/tags/fields, as written by the code
 ├── AGENTS.md                     # Agent instructions & technical reference
 ├── README.md                     # This file
-├── .github/workflows/ci.yml      # CI: dashboards, shell/python, secrets, gitleaks, firmware build
+├── .github/workflows/ci.yml      # CI: dashboards, shell/python, backup and restore, secrets, gitleaks, firmware build
 ├── .gitleaks.toml                # gitleaks rules and placeholder allowlist
 ├── scripts/                      # Dashboard generation & deployment tools
 │   ├── generate-dashboard.py     # Auto-generate Grafana dashboard from config
@@ -126,7 +126,8 @@ soil-sensor/
 │   ├── configure-grafana-anonymous.sh   # Anonymous viewing setup
 │   ├── LOGGING_README.md         # Logging documentation
 │   ├── scripts/
-│   │   ├── sensor-backup.sh
+│   │   ├── sensor-backup.sh      # Nightly backup: InfluxDB, Grafana, config, off-device copy
+│   │   ├── restore-influxdb.sh   # List, verify and restore those backups
 │   │   ├── startup-logger.sh
 │   │   └── system-metrics-collector.py
 │   └── systemd/                  # Service files for Pi services
@@ -536,7 +537,8 @@ Nothing in CI talks to the Pi — all of it works on the repository alone.
 | Job | What it checks |
 |-----|----------------|
 | **Dashboards** | `sensors-config.json` validates; every tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match what `generate-dashboard.py` produces; no panel would render "No Data"; the panel checker's own self-test |
-| **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, the flash script's offline tests (`tests/test-flash-fleet.sh`), the alerting scripts over multi-run sequences against mock InfluxDB and Slack (`tests/test-alert-state.py`), every `.py` compiles |
+| **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, the flash script's offline tests (`tests/test-flash-fleet.sh`), the alerting scripts over multi-run sequences against mock InfluxDB and Slack (`tests/test-alert-state.py`), the backup installer's tests, every `.py` compiles |
+| **Backup & restore** | `sensor-backup.sh` and `restore-influxdb.sh` against a real InfluxDB of the version the Pi runs: a backup is taken, copied to a restic repository, restored as a rehearsal, used to put deleted readings back and to rebuild an empty database (`tests/test-backup-restore.sh`) |
 | **Secret scan** | no InfluxDB token, Slack webhook, inline systemd secret, private key, firmware credential, literal `user:password` or admin password in tracked files |
 | **Gitleaks** | the same question asked of every commit a pull request adds, so a secret that is committed and then removed is still caught |
 | **Firmware** | the host unit tests pass (`pio test -e native`), and the ESP8266 firmware compiles against `secrets.h.example` as both a soil and a climate build |
@@ -544,7 +546,7 @@ Nothing in CI talks to the Pi — all of it works on the repository alone.
 Run the same checks before pushing:
 
 ```bash
-./scripts/run-ci-checks.sh                  # everything except the firmware build
+./scripts/run-ci-checks.sh                  # everything except the firmware build (and the backup/restore test, unless influxd and influx are installed)
 ./scripts/run-ci-checks.sh --with-firmware  # add the firmware unit tests and both PlatformIO compiles
 ```
 
@@ -600,7 +602,7 @@ datasource, reflash sensors, then revoke the old token.
 | `cloudflared` | Cloudflare Tunnel for public HTTPS access |
 | `sensor-health-check.timer` | Every 10 min: Slack alert when a sensor or the database stops (once per outage, daily reminder) |
 | `soil-moisture-check.timer` | Every 30 min: Slack alert when a plant's 30 minute mean drops below its threshold |
-| `sensor-backup.timer` | Daily backup at 3:00 AM |
+| `sensor-backup.timer` | Nightly backup at 3:00 AM: InfluxDB, Grafana, config; copied off the Pi when restic is configured (`rpi-setup/RECOVERY.md`) |
 | `system-metrics-collector` | Pi CPU/RAM/disk monitoring (60s interval) |
 
 ```bash
