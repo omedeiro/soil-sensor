@@ -1,7 +1,8 @@
 [Unit]
 Description=Soil Moisture Check Timer - every 30 minutes
 Documentation=https://github.com/omedeiro/soil-sensor
-Requires=soil-moisture-check.service
+# No Requires= on the service: that starts the service whenever the timer unit
+# itself is started (boot, enable --now), on top of the timer's own schedule.
 
 [Timer]
 OnBootSec=5min

@@ -176,6 +176,8 @@ run_check "Panel checker self-test"           ./tests/test-no-data-checker.sh
 run_check "Shell syntax"                      check_shell_syntax
 run_check "ShellCheck"                        check_shellcheck
 run_check "Flash script tests"                ./tests/test-flash-fleet.sh
+run_check "Alert state tests"                 ./tests/test-alert-state.py
+run_check "Legacy monitor removal tests"      ./tests/test-remove-legacy-monitors.sh
 run_check "Python syntax"                     check_python_syntax
 run_check "No committed secrets"              ./scripts/check-secrets.sh
 run_check "Secret check self-test"            ./tests/test-check-secrets.sh

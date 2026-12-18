@@ -1,7 +1,8 @@
 [Unit]
 Description=Run sensor health check every 10 minutes
 Documentation=file:///home/omedeiro/rpi-setup/README.md
-Requires=sensor-health-check.service
+# No Requires= on the service: that starts the service whenever the timer unit
+# itself is started (boot, enable --now), on top of the timer's own schedule.
 
 [Timer]
 # Run every 10 minutes

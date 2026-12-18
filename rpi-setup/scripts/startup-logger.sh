@@ -74,7 +74,6 @@ log_startup() {
     echo "Service Status:" >> "$STARTUP_LOG"
     systemctl is-active influxdb >/dev/null 2>&1 && echo "  ✓ InfluxDB: Active" >> "$STARTUP_LOG" || echo "  ✗ InfluxDB: Inactive" >> "$STARTUP_LOG"
     systemctl is-active grafana-server >/dev/null 2>&1 && echo "  ✓ Grafana: Active" >> "$STARTUP_LOG" || echo "  ✗ Grafana: Inactive" >> "$STARTUP_LOG"
-    systemctl is-active sensor-health-monitor >/dev/null 2>&1 && echo "  ✓ Health Monitor: Active" >> "$STARTUP_LOG" || echo "  ✗ Health Monitor: Inactive" >> "$STARTUP_LOG"
     
     echo "================================================================" >> "$STARTUP_LOG"
     echo "" >> "$STARTUP_LOG"

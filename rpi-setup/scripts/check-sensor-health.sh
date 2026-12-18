@@ -2,20 +2,30 @@
 #
 # check-sensor-health.sh
 # Detects sensors that have stopped logging, and whole-system outages, and
-# reports them to Slack at most once per day.
+# reports them to Slack.
 #
 # Three distinct conditions are recognised:
 #
 #   1. SYSTEM DOWN   - InfluxDB is unreachable/unauthorised, or every single
-#                      sensor has gone silent. Sent as a critical alert on its
-#                      own topic; the per-sensor list is suppressed because the
-#                      shared cause is what matters.
+#                      sensor has gone silent. Sent as a critical alert; the
+#                      per-sensor list is suppressed because the shared cause
+#                      is what matters.
 #   2. SENSOR DOWN   - One or more (but not all) sensors stopped logging.
-#                      The rate-limit topic is derived from the *set* of
-#                      offline sensors, so an additional sensor failing raises
-#                      a fresh alert immediately rather than being masked by an
-#                      earlier one.
 #   3. RECOVERY      - Something that was previously down is reporting again.
+#
+# Alerting is EDGE-TRIGGERED, per sensor, the same way check-soil-moisture.sh
+# works per plant:
+#   * A failure must be seen on --confirm-checks consecutive runs (default 2)
+#     before it alerts, so one missed reading or an InfluxDB restart is not
+#     an outage.
+#   * A sensor that is confirmed down alerts once, straight away, even if
+#     other sensors are already down.
+#   * While anything stays down, one reminder per --rate-limit-seconds lists
+#     everything that is still down.
+#   * Recovery clears that sensor's state. If it fails again an hour later,
+#     that is a new outage and alerts again. (State used to be keyed on the
+#     set of offline sensors and kept for a day, so down, recovered, down
+#     again was silent.)
 #
 # Both soil sensors (sensor_reading/moisture) and climate sensors
 # (climate_reading/humidity) are checked.
@@ -37,7 +47,8 @@ SLACK_SCRIPT="${SLACK_SCRIPT:-}"
 
 ALERT_THRESHOLD_MINUTES=15
 LOOKBACK_HOURS=24
-RATE_LIMIT_SECONDS=86400      # max one alert per day, per the same condition
+RATE_LIMIT_SECONDS=86400      # reminder cadence while something stays down
+CONFIRM_CHECKS=2              # consecutive failed checks before alerting
 CHECK_QUALITY=false
 ENABLE_NOTIFICATIONS=false
 NOTIFY_RECOVERY=true
@@ -53,13 +64,16 @@ usage() {
 Usage: $0 [OPTIONS]
 
 Detect sensors that stopped logging and whole-system outages, and alert Slack
-at most once per day per condition.
+once per outage, with a reminder per day while it lasts.
 
 OPTIONS:
     --alert-minutes N      Consider a sensor down after N minutes of silence
                            (default: 15)
     --lookback-hours N     How far back to look for a last reading (default: 24)
-    --rate-limit-seconds N Suppression window per condition (default: 86400 = 1/day)
+    --rate-limit-seconds N Reminder cadence while something stays down
+                           (default: 86400 = 1/day)
+    --confirm-checks N     Alert only after N consecutive failed checks
+                           (default: 2; 1 alerts on the first failure)
     --check-quality        Enable data quality validation (stuck sensors)
     --notify               Send Slack notifications
     --no-recovery-notice   Do not send "recovered" notifications
@@ -92,6 +106,7 @@ while [[ $# -gt 0 ]]; do
         --alert-minutes)      ALERT_THRESHOLD_MINUTES="$2"; shift 2 ;;
         --lookback-hours)     LOOKBACK_HOURS="$2"; shift 2 ;;
         --rate-limit-seconds) RATE_LIMIT_SECONDS="$2"; shift 2 ;;
+        --confirm-checks)     CONFIRM_CHECKS="$2"; shift 2 ;;
         --check-quality)      CHECK_QUALITY=true; shift ;;
         --notify)             ENABLE_NOTIFICATIONS=true; shift ;;
         --no-recovery-notice) NOTIFY_RECOVERY=false; shift ;;
@@ -122,47 +137,105 @@ if [[ -z "$STATE_DIR" ]]; then
 fi
 mkdir -p "$STATE_DIR" 2>/dev/null || { log_error "Cannot create state dir: $STATE_DIR"; exit 3; }
 
-DOWN_STATE="${STATE_DIR}/sensors-down.state"
+[[ "$CONFIRM_CHECKS" =~ ^[1-9][0-9]*$ ]] || { log_error "--confirm-checks must be a positive integer"; exit 3; }
+
+NOW=$(date -u +%s)
+
+# ── State ────────────────────────────────────────────────────────────────────
+# One small file per condition, so each sensor is tracked on its own:
+#   down-<id>.state      epoch of the last alert that listed this sensor
+#   miss-<id>.state      consecutive failed checks, while not yet confirmed
+#   system-down.state    epoch of the last system-down alert
+#   miss-system.state    consecutive system-down checks, while not yet confirmed
+# Dry runs read state and never write it.
+SYSTEM_DOWN_STATE="${STATE_DIR}/system-down.state"
+SYSTEM_MISS_STATE="${STATE_DIR}/miss-system.state"
+
+read_number() {     # read_number FILE -> its integer content, or 0
+    local n=0
+    [[ -f "$1" ]] && n=$(cat "$1" 2>/dev/null)
+    [[ "$n" =~ ^[0-9]+$ ]] || n=0
+    echo "$n"
+}
+
+write_state() {     # write_state FILE VALUE
+    [[ "$DRY_RUN" == "true" ]] && return 0
+    printf '%s\n' "$2" > "$1"
+}
+
+clear_state() {     # clear_state FILE...
+    [[ "$DRY_RUN" == "true" ]] && return 0
+    rm -f "$@"
+}
+
+# The pre-per-sensor state file. Its content cannot be mapped onto the new
+# files, so anything down at upgrade time alerts once more and is then tracked.
+clear_state "${STATE_DIR}/sensors-down.state"
 
 # ── Notification helper ──────────────────────────────────────────────────────
+# Returns 0 only when Slack accepted the message (or would have, in a dry
+# run). Callers stamp state on 0 and leave it alone otherwise, so a Slack
+# outage delays an alert instead of swallowing it.
 send_alert() {
     local severity=$1 title=$2 message=$3 topic=$4
 
     if [[ "$ENABLE_NOTIFICATIONS" != "true" ]]; then
-        return 0
+        return 1
     fi
     if [[ -z "$SLACK_SCRIPT" || ! -x "$SLACK_SCRIPT" ]]; then
         log_error "send-slack-alert.sh not found or not executable"
         return 1
     fi
 
+    # --no-rate-limit: when to alert is decided here, from the state files.
     local args=(--severity "$severity" --title "$title" --message "$message"
-                --topic "$topic" --rate-limit-seconds "$RATE_LIMIT_SECONDS")
+                --topic "$topic" --no-rate-limit)
     [[ "$DRY_RUN" == "true" ]] && args+=(--dry-run)
 
     "$SLACK_SCRIPT" "${args[@]}"
     local rc=$?
-    case $rc in
-        0) echo -e "${GREEN}✓ Slack notification sent${RESET}" ;;
-        2) echo -e "${BLUE}· Suppressed (already alerted within the rate-limit window)${RESET}" ;;
-        *) echo -e "${YELLOW}⚠ Slack delivery failed (rc=$rc) - will retry next run${RESET}" ;;
-    esac
+    if [[ $rc -eq 0 ]]; then
+        echo -e "${GREEN}✓ Slack notification sent${RESET}"
+    else
+        echo -e "${YELLOW}⚠ Slack delivery failed (rc=$rc) - will retry next run${RESET}"
+    fi
     return $rc
 }
 
-# Report a total outage, record it, and exit.
+# Report a total outage and exit. Alerts once it has been seen on
+# CONFIRM_CHECKS consecutive runs, then reminds once per RATE_LIMIT_SECONDS.
 system_down() {
     local reason=$1 detail=$2
+    local message="${reason}\\n\\n${detail}\\n\\nSensor data is not being collected."
 
     echo ""
     echo -e "${RED}✗ SYSTEM DOWN: ${reason}${RESET}"
     echo "  $detail"
 
-    send_alert "critical" "Soil Monitoring System Down" \
-        "${reason}\\n\\n${detail}\\n\\nSensor data is not being collected." \
-        "${SLACK_TOPIC}-system-down" || true
-
-    echo "system-down" > "$DOWN_STATE"
+    if [[ -f "$SYSTEM_DOWN_STATE" ]]; then
+        local elapsed=$((NOW - $(read_number "$SYSTEM_DOWN_STATE")))
+        if [[ $elapsed -ge $RATE_LIMIT_SECONDS ]]; then
+            send_alert "critical" "Soil Monitoring System Still Down" "$message" \
+                "${SLACK_TOPIC}-system-down" && write_state "$SYSTEM_DOWN_STATE" "$NOW"
+        else
+            echo -e "${BLUE}· Already alerted $(human_age "$elapsed") ago${RESET}"
+        fi
+    else
+        local misses=$(( $(read_number "$SYSTEM_MISS_STATE") + 1 ))
+        if [[ $misses -ge $CONFIRM_CHECKS ]]; then
+            # Keep the miss count until the alert is delivered, so a failed
+            # send is retried on the next run instead of starting over.
+            write_state "$SYSTEM_MISS_STATE" "$misses"
+            if send_alert "critical" "Soil Monitoring System Down" "$message" \
+                    "${SLACK_TOPIC}-system-down"; then
+                write_state "$SYSTEM_DOWN_STATE" "$NOW"
+                clear_state "$SYSTEM_MISS_STATE"
+            fi
+        else
+            write_state "$SYSTEM_MISS_STATE" "$misses"
+            echo -e "${BLUE}· Failed check ${misses} of ${CONFIRM_CHECKS}; alerting if the next one fails too${RESET}"
+        fi
+    fi
     exit 2
 }
 
@@ -194,7 +267,7 @@ echo "════════════════════════�
 echo "InfluxDB:        $INFLUX_URL"
 echo "Bucket:          $INFLUX_BUCKET"
 echo "Alert Threshold: ${ALERT_THRESHOLD_MINUTES} minutes of silence"
-echo "Rate limit:      one alert per condition per $((RATE_LIMIT_SECONDS / 3600))h"
+echo "Alert after:     ${CONFIRM_CHECKS} consecutive failed check(s); reminder every $((RATE_LIMIT_SECONDS / 3600))h"
 echo ""
 
 # ── 1. Is the monitoring system itself alive? ────────────────────────────────
@@ -227,11 +300,10 @@ echo ""
 LAST_SEEN=$(influx_csv_extract "$CSV" device_id _time _value)
 
 # ── 3. Evaluate each configured sensor ───────────────────────────────────────
-NOW=$(date -u +%s)
 THRESHOLD_SECONDS=$((ALERT_THRESHOLD_MINUTES * 60))
 
-OFFLINE_IDS=""
-OFFLINE_LINES=""
+# One record per configured sensor: id <TAB> online|offline <TAB> label <TAB> detail
+RECORDS=""
 OFFLINE_COUNT=0
 ONLINE_COUNT=0
 TOTAL_COUNT=0
@@ -247,8 +319,7 @@ while IFS=$'\t' read -r id label kind; do
 
     if [[ -z "$row" ]]; then
         OFFLINE_COUNT=$((OFFLINE_COUNT + 1))
-        OFFLINE_IDS="${OFFLINE_IDS}${id} "
-        OFFLINE_LINES="${OFFLINE_LINES}  • ${id} (${label}) — no data in ${LOOKBACK_HOURS}h\\n"
+        RECORDS+="${id}"$'\t'"offline"$'\t'"${label}"$'\t'"no data in ${LOOKBACK_HOURS}h"$'\n'
         echo -e "  ${RED}✗${RESET} $id ($label) [$kind] - NO DATA in last ${LOOKBACK_HOURS}h"
         continue
     fi
@@ -261,16 +332,17 @@ while IFS=$'\t' read -r id label kind; do
     if [[ $epoch -eq 0 ]]; then
         echo -e "  ${YELLOW}?${RESET} $id ($label) - unparseable timestamp: $ts"
         ONLINE_COUNT=$((ONLINE_COUNT + 1))
+        RECORDS+="${id}"$'\t'"online"$'\t'"${label}"$'\t'""$'\n'
         continue
     fi
 
     if [[ $age -gt $THRESHOLD_SECONDS ]]; then
         OFFLINE_COUNT=$((OFFLINE_COUNT + 1))
-        OFFLINE_IDS="${OFFLINE_IDS}${id} "
-        OFFLINE_LINES="${OFFLINE_LINES}  • ${id} (${label}) — last reading $(human_age $age) ago\\n"
+        RECORDS+="${id}"$'\t'"offline"$'\t'"${label}"$'\t'"last reading $(human_age $age) ago"$'\n'
         echo -e "  ${RED}✗${RESET} $id ($label) [$kind] - silent for $(human_age $age)"
     else
         ONLINE_COUNT=$((ONLINE_COUNT + 1))
+        RECORDS+="${id}"$'\t'"online"$'\t'"${label}"$'\t'""$'\n'
         echo -e "  ${GREEN}✓${RESET} $id ($label) [$kind] - last reading $(human_age $age) ago"
     fi
 done < <(jq -r '
@@ -325,41 +397,94 @@ if [[ "$CHECK_QUALITY" == "true" ]]; then
 fi
 
 # ── 6. Notify ────────────────────────────────────────────────────────────────
-PREV_DOWN=""
-[[ -f "$DOWN_STATE" ]] && PREV_DOWN=$(cat "$DOWN_STATE" 2>/dev/null || echo "")
-
-# Normalise the offline set so the rate-limit topic is stable regardless of
-# the order sensors were evaluated in. OFFLINE_SET is the human-readable,
-# space-separated list; OFFLINE_KEY is the filesystem-safe topic suffix.
-OFFLINE_SET=$(printf '%s' "$OFFLINE_IDS" | tr ' ' '\n' | grep -v '^$' | sort | tr '\n' ' ' | sed 's/ $//')
-OFFLINE_KEY=$(printf '%s' "$OFFLINE_SET" | tr ' ' '_')
-
-if [[ $OFFLINE_COUNT -gt 0 ]]; then
-    echo ""
-    verb="has"; [[ $OFFLINE_COUNT -gt 1 ]] && verb="have"
-    message="${OFFLINE_COUNT} of ${TOTAL_COUNT} sensors ${verb} stopped logging:\\n${OFFLINE_LINES}\\nNo data received for more than ${ALERT_THRESHOLD_MINUTES} minutes."
-
-    # Topic includes the offline set: a NEW sensor failing alerts right away
-    # instead of being masked by an earlier alert's daily window.
-    send_alert "warning" "Sensor Not Logging" "$message" \
-        "${SLACK_TOPIC}-down-${OFFLINE_KEY}" || true
-
-    [[ "$DRY_RUN" != "true" ]] && printf '%s' "$OFFLINE_SET" > "$DOWN_STATE"
-
-elif [[ -n "$PREV_DOWN" ]]; then
+# Reaching this point means the database answered and at least one sensor is
+# logging, so a previous system-wide outage is over.
+clear_state "$SYSTEM_MISS_STATE"
+if [[ -f "$SYSTEM_DOWN_STATE" ]]; then
     echo ""
     if [[ "$NOTIFY_RECOVERY" == "true" ]]; then
-        if [[ "$PREV_DOWN" == "system-down" ]]; then
-            send_alert "success" "Soil Monitoring System Recovered" \
-                "All ${TOTAL_COUNT} sensors are logging again." \
-                "${SLACK_TOPIC}-recovered" || true
-        else
-            send_alert "success" "Sensors Recovered" \
-                "All ${TOTAL_COUNT} sensors are logging again (previously down: ${PREV_DOWN// /, })." \
-                "${SLACK_TOPIC}-recovered" || true
-        fi
+        send_alert "success" "Soil Monitoring System Recovered" \
+            "The database is answering and ${ONLINE_COUNT} of ${TOTAL_COUNT} sensors are logging again." \
+            "${SLACK_TOPIC}-recovered" || true
     fi
-    [[ "$DRY_RUN" != "true" ]] && rm -f "$DOWN_STATE"
+    clear_state "$SYSTEM_DOWN_STATE"
+fi
+
+DOWN_LINES=""        # every confirmed-down sensor, for the alert body
+DOWN_IDS=""          # their ids, to stamp after a delivered alert
+DOWN_COUNT=0
+NEW_COUNT=0          # confirmed on this run
+REMINDER_DUE=false   # something has been down for a full reminder period
+PENDING_COUNT=0      # offline, but not for CONFIRM_CHECKS runs yet
+RECOVERED_LINES=""
+RECOVERED_COUNT=0
+
+while IFS=$'\t' read -r id status label detail; do
+    [[ -z "$id" ]] && continue
+    down_file="${STATE_DIR}/down-${id}.state"
+    miss_file="${STATE_DIR}/miss-${id}.state"
+
+    if [[ "$status" == "online" ]]; then
+        clear_state "$miss_file"
+        if [[ -f "$down_file" ]]; then
+            RECOVERED_COUNT=$((RECOVERED_COUNT + 1))
+            RECOVERED_LINES+="  • ${id} (${label})\\n"
+            # Forget the outage, so the next one is new and alerts again.
+            clear_state "$down_file"
+        fi
+        continue
+    fi
+
+    if [[ -f "$down_file" ]]; then
+        elapsed=$((NOW - $(read_number "$down_file")))
+        [[ $elapsed -ge $RATE_LIMIT_SECONDS ]] && REMINDER_DUE=true
+        DOWN_LINES+="  • ${id} (${label}) — ${detail}\\n"
+    else
+        misses=$(( $(read_number "$miss_file") + 1 ))
+        write_state "$miss_file" "$misses"
+        if [[ $misses -lt $CONFIRM_CHECKS ]]; then
+            PENDING_COUNT=$((PENDING_COUNT + 1))
+            echo -e "${BLUE}· ${id}: failed check ${misses} of ${CONFIRM_CHECKS}; alerting if the next one fails too${RESET}"
+            continue
+        fi
+        NEW_COUNT=$((NEW_COUNT + 1))
+        DOWN_LINES+="  • ${id} (${label}) — ${detail} (new)\\n"
+    fi
+    DOWN_COUNT=$((DOWN_COUNT + 1))
+    DOWN_IDS+="${id} "
+done <<< "$RECORDS"
+
+if [[ $NEW_COUNT -gt 0 || "$REMINDER_DUE" == "true" ]]; then
+    echo ""
+    verb="has"; [[ $DOWN_COUNT -gt 1 ]] && verb="have"
+    title="Sensor Not Logging"
+    [[ $NEW_COUNT -eq 0 ]] && title="Sensor Still Not Logging"
+    message="${DOWN_COUNT} of ${TOTAL_COUNT} sensors ${verb} stopped logging:\\n${DOWN_LINES}\\nNo data received for more than ${ALERT_THRESHOLD_MINUTES} minutes."
+
+    if send_alert "warning" "$title" "$message" "${SLACK_TOPIC}-down"; then
+        # The message listed every sensor that is down, so all of them start a
+        # fresh reminder period. Nothing is stamped when the send fails.
+        for id in $DOWN_IDS; do
+            write_state "${STATE_DIR}/down-${id}.state" "$NOW"
+            clear_state "${STATE_DIR}/miss-${id}.state"
+        done
+    fi
+elif [[ $DOWN_COUNT -gt 0 ]]; then
+    echo ""
+    echo -e "${BLUE}· ${DOWN_COUNT} sensor(s) still down, already alerted (next reminder within $((RATE_LIMIT_SECONDS / 3600))h)${RESET}"
+fi
+
+if [[ $RECOVERED_COUNT -gt 0 && "$NOTIFY_RECOVERY" == "true" ]]; then
+    echo ""
+    rverb="is"; [[ $RECOVERED_COUNT -gt 1 ]] && rverb="are"
+    if [[ $((DOWN_COUNT + PENDING_COUNT)) -eq 0 ]]; then
+        tail_line="All ${TOTAL_COUNT} sensors are logging."
+    else
+        tail_line="Still not logging: $((DOWN_COUNT + PENDING_COUNT)) of ${TOTAL_COUNT}."
+    fi
+    send_alert "success" "Sensors Recovered" \
+        "${RECOVERED_COUNT} sensor(s) ${rverb} logging again:\\n${RECOVERED_LINES}\\n${tail_line}" \
+        "${SLACK_TOPIC}-recovered" || true
 fi
 
 # ── 7. Dead-man heartbeat ────────────────────────────────────────────────────

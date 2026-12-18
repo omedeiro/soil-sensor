@@ -31,6 +31,12 @@ fi
 RATE_LIMIT_SECONDS="${SLACK_RATE_LIMIT_SECONDS:-300}"  # default: 5 minutes
 MAX_RETRIES=3
 RETRY_DELAY=5  # seconds
+# Upper bounds on one delivery attempt. Without them a Slack endpoint that
+# accepts the connection and then says nothing holds the calling check, and
+# its systemd timer, for ever. Worst case for a whole send is about
+# 3 x 20s + 15s of back-off.
+CONNECT_TIMEOUT="${SLACK_CONNECT_TIMEOUT:-10}"
+MAX_TIME="${SLACK_MAX_TIME:-20}"
 
 # Default values
 SEVERITY="info"
@@ -248,22 +254,33 @@ EOF
 send_to_slack() {
     local payload=$1
     local attempt=1
+    local http_code response_file
+    # A private file per run: two checks alerting at once must not read each
+    # other's response.
+    response_file=$(mktemp "${TMPDIR:-/tmp}/slack-response.XXXXXX") || return 1
+    # shellcheck disable=SC2064
+    trap "rm -f '$response_file'" EXIT
     
     while [[ $attempt -le $MAX_RETRIES ]]; do
-        local http_code=$(curl -s -o /tmp/slack_response.txt -w "%{http_code}" \
+        # "|| true": on a timeout curl exits non-zero and prints 000 as the
+        # code; that is a failed attempt to retry, not a reason to abort.
+        http_code=$(curl -s -o "$response_file" -w "%{http_code}" \
+            --connect-timeout "$CONNECT_TIMEOUT" \
+            --max-time "$MAX_TIME" \
             -X POST \
             -H 'Content-Type: application/json' \
             --data "$payload" \
-            "$WEBHOOK_URL")
+            "$WEBHOOK_URL") || true
         
         if [[ "$http_code" == "200" ]]; then
             log_info "Slack notification sent successfully (attempt $attempt)"
             return 0
         else
-            log_error "Slack delivery failed (attempt $attempt/$MAX_RETRIES, HTTP $http_code)"
+            log_error "Slack delivery failed (attempt $attempt/$MAX_RETRIES, HTTP ${http_code:-none})"
             
-            if [[ -f /tmp/slack_response.txt ]]; then
-                cat /tmp/slack_response.txt >&2
+            if [[ -s "$response_file" ]]; then
+                cat "$response_file" >&2
+                echo >&2
             fi
             
             if [[ $attempt -lt $MAX_RETRIES ]]; then

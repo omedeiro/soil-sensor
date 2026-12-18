@@ -9,8 +9,11 @@
 #   * Once it recovers above (threshold + hysteresis) it is re-armed, so the
 #     next time it dries out you are told again immediately.
 #
-# Readings older than --max-age-minutes are ignored: a silent sensor is a
-# health problem, not a dry plant, and is reported by check-sensor-health.sh.
+# A plant is judged on the MEAN of its readings over the last
+# --max-age-minutes (six readings at the default 30), not on the latest one, so
+# a single noisy sample neither raises an alert nor re-arms one. A sensor with
+# no reading in that window is skipped: a silent sensor is a health problem,
+# not a dry plant, and is reported by check-sensor-health.sh.
 #
 # Usage:
 #   ./check-soil-moisture.sh [OPTIONS]
@@ -29,7 +32,7 @@ SLACK_SCRIPT="${SLACK_SCRIPT:-}"
 
 THRESHOLD=50            # alert below this moisture %
 HYSTERESIS=5            # must climb this far above threshold to re-arm
-MAX_AGE_MINUTES=30      # ignore readings older than this
+MAX_AGE_MINUTES=30      # average the readings from this many minutes
 REMINDER_HOURS=24       # re-alert cadence while a plant stays dry
 NOTIFY=false
 NOTIFY_RECOVERY=true
@@ -48,7 +51,8 @@ Alert when plant soil moisture drops below a threshold.
 OPTIONS:
     --threshold N          Alert below N% moisture (default: 50)
     --hysteresis N         Re-arm once moisture exceeds threshold+N (default: 5)
-    --max-age-minutes N    Ignore readings older than N minutes (default: 30)
+    --max-age-minutes N    Judge each plant on the mean of its readings from
+                           the last N minutes (default: 30)
     --reminder-hours N     Re-alert cadence while still dry (default: 24)
     --notify               Send Slack notification
     --no-recovery-notice   Do not send "recovered" notifications
@@ -114,20 +118,20 @@ mkdir -p "$STATE_DIR" 2>/dev/null || { log_error "Cannot create state dir: $STAT
 command -v jq > /dev/null 2>&1 || { log_error "'jq' not found (sudo apt-get install jq)"; exit 3; }
 [[ -f "$SENSORS_CONFIG" ]] || { log_error "Sensors config not found: $SENSORS_CONFIG"; exit 3; }
 
-# ── Query latest moisture per sensor ─────────────────────────────────────────
+# ── Query mean moisture per sensor over the window ───────────────────────────
 FLUX="from(bucket: \"${INFLUX_BUCKET}\")
   |> range(start: -${MAX_AGE_MINUTES}m)
   |> filter(fn: (r) => r._measurement == \"sensor_reading\")
   |> filter(fn: (r) => r._field == \"moisture\")
   |> group(columns: [\"device_id\"])
-  |> last()
-  |> keep(columns: [\"device_id\", \"_time\", \"_value\"])"
+  |> mean()
+  |> keep(columns: [\"device_id\", \"_value\"])"
 
 echo "════════════════════════════════════════════════════════════"
 echo "Soil Moisture Check - $(date +'%Y-%m-%d %H:%M:%S')"
 echo "════════════════════════════════════════════════════════════"
 echo "Threshold:  below ${THRESHOLD}% (re-arm above $((THRESHOLD + HYSTERESIS))%)"
-echo "Reading age: max ${MAX_AGE_MINUTES} min"
+echo "Judged on:  mean of the last ${MAX_AGE_MINUTES} min"
 echo ""
 
 if ! CSV=$(influx_query "$FLUX"); then
@@ -135,13 +139,14 @@ if ! CSV=$(influx_query "$FLUX"); then
     exit 2
 fi
 
-READINGS=$(influx_csv_extract "$CSV" device_id _time _value)
+READINGS=$(influx_csv_extract "$CSV" device_id _value)
 log_info "Parsed $(printf '%s' "$READINGS" | grep -c . || true) reading(s)"
 
 # ── Evaluate each configured soil sensor ─────────────────────────────────────
 NOW=$(date +%s)
 REMINDER_SECONDS=$((REMINDER_HOURS * 3600))
 ALERT_LINES=""
+ALERT_IDS=""            # exactly the plants named in this run's alert
 ALERT_COUNT=0
 RECOVERED_LINES=""
 RECOVERED_COUNT=0
@@ -162,13 +167,13 @@ while IFS=$'\t' read -r id plant override; do
         continue
     fi
 
-    moisture=$(printf '%s' "$row" | cut -f3)
-    reading_time=$(printf '%s' "$row" | cut -f2)
+    moisture=$(printf '%s' "$row" | cut -f2)
 
     if ! awk -v m="$moisture" 'BEGIN { exit !(m == m + 0) }' 2>/dev/null; then
         echo -e "  ${YELLOW}?${RESET} $id ($plant) - non-numeric reading: '$moisture'"
         continue
     fi
+    moisture=$(awk -v m="$moisture" 'BEGIN { printf "%.1f", m }')
 
     if awk -v m="$moisture" -v t="$limit" 'BEGIN { exit !(m < t) }'; then
         DRY_COUNT=$((DRY_COUNT + 1))
@@ -193,6 +198,7 @@ while IFS=$'\t' read -r id plant override; do
         if [[ "$should_alert" == "true" ]]; then
             echo -e "  ${RED}✗${RESET} $id ($plant) - ${moisture}% (below ${limit}%) → ALERT [$reason]"
             ALERT_LINES="${ALERT_LINES}  • ${plant} (${id}) — ${moisture}% (threshold ${limit}%)\\n"
+            ALERT_IDS+="${id} "
             ALERT_COUNT=$((ALERT_COUNT + 1))
         else
             echo -e "  ${YELLOW}✗${RESET} $id ($plant) - ${moisture}% (below ${limit}%) [$reason]"
@@ -204,7 +210,7 @@ while IFS=$'\t' read -r id plant override; do
             RECOVERED_LINES="${RECOVERED_LINES}  • ${plant} (${id}) — back up to ${moisture}%\\n"
             RECOVERED_COUNT=$((RECOVERED_COUNT + 1))
         else
-            echo -e "  ${GREEN}✓${RESET} $id ($plant) - ${moisture}% @ ${reading_time}"
+            echo -e "  ${GREEN}✓${RESET} $id ($plant) - ${moisture}%"
         fi
     fi
 done < <(jq -r '.sensors[] | [.id, .plant, (.thresholds.alert // "")] | @tsv' "$SENSORS_CONFIG")
@@ -238,18 +244,14 @@ if [[ "$NOTIFY" == "true" && $ALERT_COUNT -gt 0 ]]; then
 
     if send_alert "warning" "Soil Moisture Low" "$message" "$SLACK_TOPIC"; then
         # Stamp state only after a confirmed send, so a Slack outage does not
-        # silently swallow the alert. Dry runs never write state.
+        # silently swallow the alert, and only for the plants this message
+        # named. A plant that is dry but was not due is left alone: stamping it
+        # here would push its own reminder back every time another plant
+        # alerted. Dry runs never write state.
         if [[ "$DRY_RUN" != "true" ]]; then
-            while IFS=$'\t' read -r id plant override; do
-                [[ -z "$id" ]] && continue
-                limit="$THRESHOLD"; [[ -n "$override" ]] && limit="$override"
-                row=$(printf '%s\n' "$READINGS" | awk -F'\t' -v d="$id" '$1 == d {print; exit}')
-                [[ -z "$row" ]] && continue
-                moisture=$(printf '%s' "$row" | cut -f3)
-                if awk -v m="$moisture" -v t="$limit" 'BEGIN { exit !(m < t) }'; then
-                    echo "$NOW" > "${STATE_DIR}/dry-${id}.state"
-                fi
-            done < <(jq -r '.sensors[] | [.id, .plant, (.thresholds.alert // "")] | @tsv' "$SENSORS_CONFIG")
+            for id in $ALERT_IDS; do
+                echo "$NOW" > "${STATE_DIR}/dry-${id}.state"
+            done
         fi
         echo -e "${GREEN}✓ Slack alert sent${RESET}"
     else

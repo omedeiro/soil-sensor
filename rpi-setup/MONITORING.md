@@ -79,32 +79,8 @@ Helps distinguish between:
 - Automated shutdowns (cron jobs, timers)
 - Crash/power loss (no log entry = unclean shutdown)
 
-### 4. Daily Health Report (8 AM daily)
-**Script:** `scripts/daily-health-report.sh`  
-**Service:** `daily-health-report.timer`  
-**Logs:** `/mnt/sensor-data/logs/daily-health-report.log`  
-**Archives:** `/mnt/sensor-data/logs/reports/health-report-YYYYMMDD.log`
-
-**Comprehensive Report Includes:**
-- System information (uptime, kernel, OS)
-- Power status (throttling, temperature, voltage)
-- Memory and disk usage
-- Service status (InfluxDB, Grafana, Cloudflare)
-- Network status
-- Sensor activity (last 30 minutes)
-- Recent alerts (last 24 hours)
-- Shutdown/reboot events (last 7 days)
-- Unclean shutdown history
-- InfluxDB watchdog activity
-- System resource trends
-- Top CPU/memory processes
-- Automated recommendations
-
-**Generate Report Manually:**
-```bash
-sudo systemctl start daily-health-report.service
-cat /mnt/sensor-data/logs/daily-health-report.log
-```
+### 4. Daily Health Report (removed)
+The daily report was removed in December 2026: its sensor section covered four hard-coded sensors out of nine. Sensor outages are reported to Slack by `sensor-health-check.timer`. `sudo rpi-setup/remove-legacy-monitors.sh --apply` removes the old timer from the Pi.
 
 ## Log Files
 
@@ -116,8 +92,6 @@ cat /mnt/sensor-data/logs/daily-health-report.log
 | `network-alerts.log` | Network failures only | As needed |
 | `system-events.log` | General system events | As needed |
 | `shutdown-events.log` | Shutdown/reboot triggers | On shutdown |
-| `daily-health-report.log` | Comprehensive health summary | 8 AM daily |
-| `reports/health-report-*.log` | Archived daily reports | 8 AM daily |
 
 ## Monitoring Status
 
@@ -130,7 +104,6 @@ systemctl list-timers | grep -E "(power-monitor|network-monitor|daily-health)"
 ```
 Fri 2026-05-22 17:12:52 EDT 1min 43s  power-monitor.timer
 Fri 2026-05-22 17:15:52 EDT 4min 43s  network-monitor.timer
-Sat 2026-05-23 08:00:00 EDT 14h left  daily-health-report.timer
 ```
 
 ### View Live Logs
@@ -155,7 +128,6 @@ cat /mnt/sensor-data/logs/shutdown-events.log
 ```bash
 systemctl status power-monitor.timer
 systemctl status network-monitor.timer
-systemctl status daily-health-report.timer
 systemctl status shutdown-logger.service
 ```
 
@@ -345,7 +317,6 @@ sudo chmod 755 /mnt/sensor-data/logs
 # Test scripts manually
 /home/omedeiro/soil-sensor/rpi-setup/scripts/power-monitor.sh
 /home/omedeiro/soil-sensor/rpi-setup/scripts/network-monitor.sh
-/home/omedeiro/soil-sensor/rpi-setup/scripts/daily-health-report.sh
 
 # Check for syntax errors
 bash -n /home/omedeiro/soil-sensor/rpi-setup/scripts/power-monitor.sh

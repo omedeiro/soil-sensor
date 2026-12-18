@@ -28,23 +28,8 @@ The enhanced logging system tracks:
 
 **Service:** `startup-logger.service` (oneshot at boot)
 
-### 2. Health Monitor (`sensor-health-monitor.sh`)
-**Purpose:** Continuous monitoring of services and system health
-
-**Features:**
-- Monitors InfluxDB and Grafana health endpoints
-- Auto-restarts failed services
-- Tracks consecutive failures
-- Triggers system reboot after 3 consecutive failures
-- 24-hour reboot cooldown protection
-- Grafana-specific failure logging
-
-**Log Files:**
-- `/mnt/sensor-data/logs/health-monitor.log` - General health checks
-- `/mnt/sensor-data/logs/grafana_failures.log` - Grafana-specific issues
-- `/mnt/sensor-data/logs/reboot_reasons.log` - Reboot triggers
-
-**Service:** `sensor-health-monitor.service` (always running)
+### 2. Health Monitor (removed)
+`sensor-health-monitor` was removed in December 2026. It was a root service that restarted InfluxDB and Grafana and rebooted the Pi after three failed checks; it counted a full disk or a hot CPU as a failure and kept its 24 hour reboot cooldown in `/var/run`, which a reboot erases, so a full disk meant a reboot loop. Docker's restart policy restarts the containers. Sensor and database outages are reported to Slack by `sensor-health-check.timer` (`rpi-setup/install-health-timers.sh`). If it is still installed on the Pi, run `sudo rpi-setup/remove-legacy-monitors.sh --apply`.
 
 ### 3. Log Rotation (`logrotate.d/soil-sensor`)
 **Purpose:** Prevent logs from consuming all disk space
@@ -142,12 +127,6 @@ Service Status:
 
 ## Troubleshooting
 
-### Health monitor not running:
-```bash
-ssh omedeiro@10.128.198.28 "sudo systemctl status sensor-health-monitor"
-ssh omedeiro@10.128.198.28 "sudo systemctl restart sensor-health-monitor"
-```
-
 ### Check if startup logger ran:
 ```bash
 ssh omedeiro@10.128.198.28 "sudo journalctl -u startup-logger -n 50"
@@ -166,26 +145,6 @@ ssh omedeiro@10.128.198.28 "sudo logrotate -d /etc/logrotate.d/soil-sensor"
 ### Large log file emergency rotation:
 ```bash
 ssh omedeiro@10.128.198.28 "sudo logrotate -f /etc/logrotate.d/soil-sensor"
-```
-
-## Configuration
-
-### Health Monitor Thresholds
-
-Edit `/usr/local/bin/sensor-health-monitor.sh`:
-
-```bash
-DISK_WARN_THRESHOLD=90         # Disk usage %
-RAM_WARN_THRESHOLD=100         # Free RAM in MB
-CPU_TEMP_WARN_THRESHOLD=70     # CPU temp in °C
-MAX_CONSECUTIVE_FAILURES=3     # Failures before reboot
-REBOOT_COOLDOWN=86400          # Seconds between reboots (24h)
-CHECK_INTERVAL=60              # Seconds between checks
-```
-
-After editing, restart the service:
-```bash
-sudo systemctl restart sensor-health-monitor
 ```
 
 ## What This Solved

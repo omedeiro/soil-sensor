@@ -121,12 +121,12 @@ soil-sensor/
 │   ├── install-cloudflare-tunnel.sh  # Cloudflare Tunnel installer
 │   ├── install-logging.sh        # Enhanced logging system installer
 │   ├── install-panel-health-monitor.sh  # Panel health monitoring
-│   ├── install-sensor-monitoring.sh     # Sensor health monitoring
+│   ├── install-health-timers.sh         # Sensor-down, system-down and low-moisture alerts (Slack)
+│   ├── remove-legacy-monitors.sh        # Removes retired monitors that are still installed on the Pi
 │   ├── configure-grafana-anonymous.sh   # Anonymous viewing setup
 │   ├── LOGGING_README.md         # Logging documentation
 │   ├── scripts/
 │   │   ├── sensor-backup.sh
-│   │   ├── sensor-health-monitor.sh
 │   │   ├── startup-logger.sh
 │   │   └── system-metrics-collector.py
 │   └── systemd/                  # Service files for Pi services
@@ -536,7 +536,7 @@ Nothing in CI talks to the Pi — all of it works on the repository alone.
 | Job | What it checks |
 |-----|----------------|
 | **Dashboards** | `sensors-config.json` validates; every tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match what `generate-dashboard.py` produces; no panel would render "No Data"; the panel checker's own self-test |
-| **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, the flash script's offline tests (`tests/test-flash-fleet.sh`), every `.py` compiles |
+| **Shell & Python** | every `.sh` parses under `bash -n`, ShellCheck at error severity, the flash script's offline tests (`tests/test-flash-fleet.sh`), the alerting scripts over multi-run sequences against mock InfluxDB and Slack (`tests/test-alert-state.py`), every `.py` compiles |
 | **Secret scan** | no InfluxDB token, Slack webhook, inline systemd secret, private key, firmware credential, literal `user:password` or admin password in tracked files |
 | **Gitleaks** | the same question asked of every commit a pull request adds, so a secret that is committed and then removed is still caught |
 | **Firmware** | the host unit tests pass (`pio test -e native`), and the ESP8266 firmware compiles against `secrets.h.example` as both a soil and a climate build |
@@ -598,7 +598,8 @@ datasource, reflash sensors, then revoke the old token.
 | `influxdb` | Time-series database (auto-restart on failure) |
 | `grafana-server` | Dashboard server (auto-restart on failure) |
 | `cloudflared` | Cloudflare Tunnel for public HTTPS access |
-| `sensor-health-monitor` | Monitors InfluxDB/Grafana, alerts on failure |
+| `sensor-health-check.timer` | Every 10 min: Slack alert when a sensor or the database stops (once per outage, daily reminder) |
+| `soil-moisture-check.timer` | Every 30 min: Slack alert when a plant's 30 minute mean drops below its threshold |
 | `sensor-backup.timer` | Daily backup at 3:00 AM |
 | `system-metrics-collector` | Pi CPU/RAM/disk monitoring (60s interval) |
 
