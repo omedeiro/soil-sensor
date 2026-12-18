@@ -1,5 +1,11 @@
 # System Reliability & Recovery Documentation
 
+> **Written in May 2026 for the native (apt) InfluxDB install.** InfluxDB has
+> since moved to Docker, so `systemctl status influxdb` and the watchdog
+> described here do not apply to the Pi as rebuilt. Current procedures:
+> [rpi-setup/RECOVERY.md](../../rpi-setup/RECOVERY.md) (rebuild, backup and
+> restore) and [docs/guides/SLACK_NOTIFICATIONS.md](../guides/SLACK_NOTIFICATIONS.md) (alerting).
+
 ## Issue Summary (May 22, 2026)
 
 **Problem:** Grafana dashboards showed "No Data" after waking up. System had experienced unclean shutdown causing InfluxDB corruption.

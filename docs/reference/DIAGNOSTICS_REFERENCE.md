@@ -130,7 +130,7 @@ sensor_diagnostics,device_id=sensor-1,event_type=queue_overflow,severity=critica
 - Database unreachable for more than 12 hours (144 readings × 5 min interval)
 - Check InfluxDB status: `sudo systemctl status influxdb`
 - Check network connectivity between ESP8266 and Raspberry Pi
-- Verify InfluxDB token in `config.h` is valid
+- Verify InfluxDB token in `secrets.h` is valid
 - Check InfluxDB disk space: `df -h /mnt/sensor-data`
 
 ---
@@ -277,7 +277,7 @@ rpi_system_metrics cpu_percent=15.2,memory_percent=42.1,disk_percent=38.5,cpu_te
 1. Power supply connected, LED lit on ESP8266
 2. Serial monitor output: `pio device monitor` (115200 baud)
 3. WiFi AP visible: look for `SoilSensor-Setup` network (captive portal mode)
-4. InfluxDB token valid in `config.h`
+4. InfluxDB token valid in `secrets.h`
 
 **Steps:**
 ```bash
@@ -325,7 +325,7 @@ http://<pi-ip>:8086 → Data → Tokens
 **Fix:**
 - Restart InfluxDB: `sudo systemctl restart influxdb`
 - Clear queue: wait for WiFi + DB recovery, queue auto-drains
-- Update token in `config.h` if expired/revoked
+- Update token in `secrets.h` if expired/revoked
 
 ---
 

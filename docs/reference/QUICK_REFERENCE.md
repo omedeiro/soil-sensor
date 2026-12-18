@@ -294,7 +294,6 @@ The `grafana` section in `sensors-config.json` contains InfluxDB connection sett
 
 ## See Also
 
-- **[README.md](README.md)** - Project overview and architecture
-- **[AGENTS.md](AGENTS.md)** - Technical reference for AI agents
-- **[grafana-dashboards/README.md](grafana-dashboards/README.md)** - Dashboard guide
-- **[firmware/README.md](firmware/README.md)** - ESP8266 firmware guide
+- **[README.md](../../README.md)** - Project overview and architecture
+- **[AGENTS.md](../../AGENTS.md)** - Technical reference for AI agents
+- **[grafana-dashboards/README.md](../../grafana-dashboards/README.md)** - Dashboard guide

@@ -200,7 +200,7 @@ InfluxDB details for config:
 - **URL:** `http://localhost:8086`
 - **Org:** `soil-monitoring`
 - **Bucket:** `sensor-readings`
-- **Token:** stored in `firmware/src/config.h` as `INFLUX_TOKEN`
+- **Token:** stored in `firmware/src/secrets.h` (untracked) as `INFLUX_TOKEN`
 - **Measurement:** `sensor_reading`
 - **Fields:** `moisture`, `free_heap`, `crashes`, `wifi_reconnects`, `rssi`
 - **Tags:** `device_id`, `location`

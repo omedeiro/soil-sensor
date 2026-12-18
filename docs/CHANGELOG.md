@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### Docs: Links That Resolve, and Which Instructions Are Current
+- **`scripts/check-doc-links.py`** — New, in CI: every relative link in the tracked Markdown files must point at a file that exists, and a `#heading` at a heading that exists. Offline; external URLs are not fetched. `tests/test-check-doc-links.sh` (12 checks)
+- **16 broken links fixed** — left behind when the docs moved under `docs/guides` and `docs/reference`; two pointed at a `firmware/README.md` that never existed
+- **The InfluxDB token goes in `secrets.h`** — nine places (README, AGENTS.md, DIAGNOSTICS_REFERENCE, docs/README, two skills) still said to put it in the tracked `config.h`
+- **Notes on which instructions are current** — `rpi-setup/README.md` says that the native `install.sh` path and the Docker path are both documented and only one is in service; `docs/reference/RELIABILITY.md` is marked as written for the native install; `docs/archive/README.md` (new) says the archived incident reports are a record, not instructions
+- **Dashboard counts agree** (8)
+
 #### Tooling: One Version Source, Stricter Linting, Pinned CI
 - **`VERSION` is the system version and `firmware/src/config.h` the firmware version; nothing else states one** — the README title said v2.12.1, a README heading v2.3.0 and the dashboards README v2.11.2 while the changelog was at 2.14.0 and the firmware at 2.5.0. Those copies are removed, and `scripts/check-versions.sh` fails CI if `VERSION` and the changelog disagree or a copy comes back
 - **`scripts/bump-version.sh` works again** — its `sed` patterns spanned lines and matched headings that no longer exist, so it changed nothing. It now bumps `VERSION` (and `FIRMWARE_VERSION` with `firmware`), turns `[Unreleased]` into the new release, checks everything before writing anything, has `--dry-run`, and no longer prompts. `tests/test-bump-version.sh` (26 checks)
