@@ -16,10 +16,12 @@ bool WifiConnection::connect() {
     if (strlen(WIFI_SSID) > 0) {
         Serial.println(F("[WiFi] Using hardcoded credentials"));
         // Persist credentials in SDK flash so WiFi.reconnect() works after
-        // disconnects, and don't erase them (disconnect(false)).
+        // disconnects, and don't erase them. Note disconnect(false) is NOT
+        // enough: its second argument, eraseCredentials, defaults to true in
+        // ESP8266 core 3.x, so the one-argument form wipes the saved network.
         WiFi.persistent(true);
         WiFi.mode(WIFI_STA);
-        WiFi.disconnect(false);
+        WiFi.disconnect(false, false);
         delay(500);
 
         // Scan to confirm the target network is visible
@@ -88,7 +90,7 @@ bool WifiConnection::connect() {
                 Serial.print(WiFi.status());
                 Serial.print(F("  ip="));
                 Serial.println(WiFi.localIP());
-                WiFi.disconnect(false);
+                WiFi.disconnect(false, false);
                 delay(1000);
             }
         }

@@ -10,7 +10,7 @@ description: Diagnose and recover an ESP8266 soil sensor that has stopped postin
 ## Root Causes
 1. **Power supply issues** — insufficient voltage/current during WiFi transmission (most common)
 2. **Firmware crash** — unhandled exception or watchdog timeout
-3. **WiFi disconnect loop** — lost connection, failed to recover (auto-restart after 10 failed attempts)
+3. **WiFi disconnect loop** — lost connection, failed to recover (auto-restart after 6 failed attempts, about 3 min)
 4. **(fixed in v2.4.0)** Static-IP false positive — with `USE_STATIC_IP true`,
    `WiFi.localIP().isSet()` was true without a real association, so a sensor
    that booted before the router was ready "thought it was connected forever"
