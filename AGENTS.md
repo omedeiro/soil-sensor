@@ -37,7 +37,7 @@ Four jobs run on every push and PR; none of them need the Pi.
 | Job | Checks |
 | --- | ------ |
 | **Dashboards** | `validate-config.py`; all tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match `generate-dashboard.py` output; `check-no-data-panels.py`; `tests/test-no-data-checker.sh` |
-| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `py_compile` on every `.py` |
+| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `py_compile` on every `.py` |
 | **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys |
 | **Firmware** | `pio test -e native` (host unit tests for `firmware/lib/sensor_core`), then `pio run -e esp8266` against `secrets.h.example` for both device types (soil, and climate via `-DDEVICE_TYPE=1`) |
 
@@ -108,7 +108,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 - **sensor-8** (living-room, Ambient Climate — **DHT22/AM2302**, not soil): `192.168.99.182` (MAC: 48:55:19:e6:6c:af) - online
 - **sensor-9** (guest-room, Ambient Climate — **DHT22/AM2302**, not soil): `192.168.99.48` (MAC: 7c:87:ce:80:4d:36) - online (not in sensors-config.json; climate sensors are excluded from the soil dashboard config)
 - All sensors use **DHCP** (static IP disabled in v2.4.0 — it caused a "thinks it's connected forever" failure after power cycles). IPs above are current DHCP leases; use MAC/ARP to relocate a sensor if its IP changes. Sensors can be unplugged and moved to any outlet; they rejoin automatically.
-- **OTA updates:** `pio run -e esp8266-ota --target upload --upload-port <sensor-ip>` (password: `OTA_PASSWORD` in `firmware/src/secrets.h`). USB only needed for bricked/offline boards.
+- **Flashing:** always `cd firmware && ./flash-fleet.sh` (`--only sensor-N` for one board, `--dry-run` to locate and identify every board without building, `--usb <port>` with `--only` for a board OTA cannot reach). It builds each board with its own identity, refuses to flash an address whose MAC is not the one in `sensors-config.json`, and only reports success once the board's heartbeat carries the new `fw_version`. Never run a bare `pio run -e esp8266-ota --target upload`: without the `-D` identity flags it stamps the fallback identity (`sensor-9` / `guest-room`) onto whichever board it reaches. OTA password: `OTA_PASSWORD` in `firmware/src/secrets.h`.
 - Web Dashboard: `http://<sensor-ip>` (e.g., `http://192.168.99.110`)
 - Reading Interval: 5 minutes (300000ms)
 

@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### Fleet Flashing: Identify the Board First, Confirm the Build After
+- **`firmware/flash-fleet.sh` checks the board's MAC before flashing** — the fleet is on DHCP, and the script took its targets from the `ip` fields in `sensors-config.json` and only pinged them. A reshuffled lease would have put one sensor's identity on another board and merged two plants' histories. It now finds each board by its mDNS name (`<device-id>.local`) and falls back to the configured IP, then compares the address's MAC (from the ARP table) with the `mac` in the config and refuses to build or upload on a mismatch or when the MAC cannot be read (`--no-mac-check` overrides)
+- **Success now means the board reports the new build** — the old canary check passed if the device had written anything in the last 15 minutes, which the previous firmware's last heartbeat always satisfied, so a canary that never booted still passed; the other eight boards were not checked at all. Every board must now send a heartbeat, newer than the flash, whose `fw_version` (new in firmware 2.5.0) equals the version string found in the binary that was uploaded
+- **The run stops at the first failure** instead of carrying on through the fleet (`--keep-going` restores the old behaviour after the canary)
+- **`--dry-run` locates and identifies every board** without building or needing the Pi, so the device table can be checked before a real run
+- **`--only <id> --usb <port>`** flashes over a cable with the same per-device identity and the same confirmation
+- **Removed `flash-ota-canary.sh`, `flash-all-ota.sh`, `flash-sensor.sh`, `flash-usb-interactive.sh`, `flash-all-sensors.sh` and `firmware/lib/config-helpers.sh`** — each was broken or unsafe (one build for every board, the fallback identity flashed onto any board, `sed` edits of tracked files, bash 4 only), and the README still recommended them. `flash-fleet.sh` is the one way to flash
+- **`tests/test-flash-fleet.sh`** — New: 40 offline checks that run the real script against stubbed `pio`, `ping`, `arp` and `ssh` (wrong board at the address, unreadable MAC, canary that never reports, old build still running, stop at first failure). Runs in CI and in `scripts/run-ci-checks.sh`
+- **Docs** — `AGENTS.md` and the firmware skills no longer suggest a bare `pio run -e esp8266-ota --target upload`, which carries the fallback identity (`sensor-9` / `guest-room`)
+
 #### Firmware 2.5.0: Offline Queue, Version Reporting, First Unit Tests
 - **Offline queue holds 12 hours, not 100 minutes** — `MAX_QUEUE_SIZE` 20 → 144 readings at 36 bytes each (static RAM use rises by about 4 KB, 34.5 KB → 38.5 KB of 80 KB). When full, the oldest reading is replaced instead of the newest being refused. Still RAM-only: a reboot clears it
 - **Queued readings go out in one request** — up to `MAX_DRAIN_PER_LOOP` (12) lines per POST instead of one POST each, so a 12-hour backlog clears in about an hour. If InfluxDB rejects a batch, it is retried line by line so only the bad line is discarded. `MAX_DRAIN_TIME_MS` is gone
