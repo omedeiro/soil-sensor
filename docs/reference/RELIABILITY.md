@@ -38,7 +38,7 @@
 
 ### 1. InfluxDB Auto-Recovery Watchdog
 - **Timer:** Runs every 5 minutes
-- **Function:** Detects InfluxDB failures and automatically restores from latest backup
+- **Function:** Detects a failed InfluxDB and restarts it. It does not restore from backup: that is a deliberate, manual step (`restore-influxdb.sh`, see `rpi-setup/RECOVERY.md`)
 - **Log:** `/mnt/sensor-data/logs/influxdb-watchdog.log`
 - **Service:** `influxdb-watchdog.timer` + `influxdb-watchdog.service`
 
@@ -100,8 +100,13 @@ cat /mnt/sensor-data/logs/shutdown-history.log
 
 ### Manual Recovery (if needed)
 ```bash
-# Recovery script (interactive)
-sudo ~/soil-sensor/rpi-setup/scripts/recover-influxdb.sh
+# What backups exist, and does the newest one restore? (changes nothing)
+sudo restore-influxdb.sh --list
+sudo restore-influxdb.sh --verify
+
+# Restoring: see "Backup and Restore Procedures" in rpi-setup/RECOVERY.md
+#   --bucket  readings were deleted, InfluxDB itself is fine
+#   --full    new drive or brand-new InfluxDB
 
 # Quick status check
 sudo systemctl status influxdb grafana-server
@@ -139,7 +144,7 @@ grep "UNCLEAN" /mnt/sensor-data/logs/startup_history.log
 2. **System boots** (~1-2 minutes)
 3. **InfluxDB fails to start** (corruption detected)
 4. **InfluxDB watchdog activates** (2 minutes after boot)
-5. **Automatic restore from backup** (~30 seconds)
+5. **Watchdog restarts InfluxDB** (a restore from backup, if one is needed, is manual: `restore-influxdb.sh`)
 6. **InfluxDB starts successfully**
 7. **Sensors resume posting data** (next 5-minute cycle)
 8. **Grafana displays data** (within 5-10 minutes total)
@@ -150,7 +155,7 @@ grep "UNCLEAN" /mnt/sensor-data/logs/startup_history.log
 
 ### New Scripts
 - `/home/omedeiro/soil-sensor/rpi-setup/install-reliability.sh` - Installation script
-- `/home/omedeiro/soil-sensor/rpi-setup/scripts/recover-influxdb.sh` - Manual recovery
+- `/home/omedeiro/soil-sensor/rpi-setup/scripts/restore-influxdb.sh` - List, verify and restore backups
 - `/home/omedeiro/soil-sensor/rpi-setup/scripts/system-health-monitor.sh` - Health checks
 - `/usr/local/bin/influxdb-watchdog.sh` - Auto-recovery logic
 - `/usr/local/bin/log-shutdown.sh` - Shutdown logging

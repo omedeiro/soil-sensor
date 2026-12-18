@@ -178,6 +178,12 @@ run_check "ShellCheck"                        check_shellcheck
 run_check "Flash script tests"                ./tests/test-flash-fleet.sh
 run_check "Alert state tests"                 ./tests/test-alert-state.py
 run_check "Legacy monitor removal tests"      ./tests/test-remove-legacy-monitors.sh
+run_check "Backup installer tests"            ./tests/test-install-backup.sh
+if command -v influxd > /dev/null 2>&1 && command -v influx > /dev/null 2>&1; then
+    run_check "Backup and restore tests"      ./tests/test-backup-restore.sh
+else
+    skip_check "Backup and restore tests" "influxd and influx not installed (CI lifts them from the InfluxDB image)"
+fi
 run_check "Python syntax"                     check_python_syntax
 run_check "No committed secrets"              ./scripts/check-secrets.sh
 run_check "Secret check self-test"            ./tests/test-check-secrets.sh

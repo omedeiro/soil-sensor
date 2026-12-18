@@ -95,6 +95,9 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# Thresholds can be decimals (44.5), which bash arithmetic cannot add.
+add() { awk -v a="$1" -v b="$2" 'BEGIN { printf "%g", a + b }'; }
+
 # ── Locate helpers ───────────────────────────────────────────────────────────
 if [[ -z "$SLACK_SCRIPT" ]]; then
     for candidate in \
@@ -130,7 +133,7 @@ FLUX="from(bucket: \"${INFLUX_BUCKET}\")
 echo "════════════════════════════════════════════════════════════"
 echo "Soil Moisture Check - $(date +'%Y-%m-%d %H:%M:%S')"
 echo "════════════════════════════════════════════════════════════"
-echo "Threshold:  below ${THRESHOLD}% (re-arm above $((THRESHOLD + HYSTERESIS))%)"
+echo "Threshold:  below ${THRESHOLD}% (re-arm above $(add "$THRESHOLD" "$HYSTERESIS")%)"
 echo "Judged on:  mean of the last ${MAX_AGE_MINUTES} min"
 echo ""
 
@@ -157,7 +160,7 @@ while IFS=$'\t' read -r id plant override; do
 
     limit="$THRESHOLD"
     [[ -n "$override" ]] && limit="$override"
-    rearm=$((limit + HYSTERESIS))
+    rearm=$(add "$limit" "$HYSTERESIS")
     state_file="${STATE_DIR}/dry-${id}.state"
 
     row=$(printf '%s\n' "$READINGS" | awk -F'\t' -v d="$id" '$1 == d {print; exit}')

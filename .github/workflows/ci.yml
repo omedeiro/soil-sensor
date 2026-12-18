@@ -103,6 +103,9 @@ jobs:
       - name: Legacy monitor removal tests
         run: ./tests/test-remove-legacy-monitors.sh
 
+      - name: Backup installer tests
+        run: ./tests/test-install-backup.sh
+
       - name: Python syntax
         run: |
           status=0
@@ -113,6 +116,37 @@ jobs:
             }
           done < <(git ls-files '*.py')
           exit $status
+
+  # A backup that has not been restored is a guess. This backs up and restores
+  # a real InfluxDB: the same version the Pi runs, started in a scratch
+  # directory on the runner. Nothing here reaches the Pi.
+  backup:
+    name: Backup & restore
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Both binaries are lifted out of the image docker-compose.yml pins, the
+      # way rpi-setup/install-influx-cli.sh does it on the Pi.
+      - name: influxd and influx from the pinned InfluxDB image
+        run: |
+          image=$(grep -m1 -oE 'influxdb:[0-9.]+@sha256:[0-9a-f]{64}' rpi-setup/docker-compose.yml)
+          [ -n "$image" ] || { echo "::error::no pinned influxdb image in docker-compose.yml"; exit 1; }
+          echo "Using $image"
+          cid=$(docker create "$image")
+          mkdir -p "$RUNNER_TEMP/influx"
+          docker cp "$cid:/usr/local/bin/influxd" "$RUNNER_TEMP/influx/influxd"
+          docker cp "$cid:/usr/local/bin/influx" "$RUNNER_TEMP/influx/influx"
+          docker rm "$cid" > /dev/null
+          echo "$RUNNER_TEMP/influx" >> "$GITHUB_PATH"
+
+      - name: Install restic
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq restic
+
+      - name: Backup and restore tests
+        env:
+          REQUIRE_RESTIC: '1'
+        run: ./tests/test-backup-restore.sh
 
   secrets:
     name: Secret scan
