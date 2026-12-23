@@ -114,6 +114,11 @@ jobs:
       - name: Legacy monitor removal tests
         run: ./tests/test-remove-legacy-monitors.sh
 
+      # The standalone site (site/server.py) against a fake InfluxDB: plant
+      # states, caching, and that no token or sensor address reaches a response.
+      - name: Monitoring site tests
+        run: ./tests/test-site.py
+
       - name: Backup installer tests
         run: ./tests/test-install-backup.sh
 

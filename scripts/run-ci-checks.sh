@@ -188,6 +188,7 @@ fi
 run_check "Flash script tests"                ./tests/test-flash-fleet.sh
 run_check "Alert state tests"                 ./tests/test-alert-state.py
 run_check "Legacy monitor removal tests"      ./tests/test-remove-legacy-monitors.sh
+run_check "Monitoring site tests"             ./tests/test-site.py
 run_check "Backup installer tests"            ./tests/test-install-backup.sh
 run_check "Versions are consistent"           ./scripts/check-versions.sh
 run_check "Version script tests"              ./tests/test-bump-version.sh

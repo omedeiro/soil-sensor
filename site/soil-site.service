@@ -1,0 +1,20 @@
+# User-level unit for the monitoring site. Installed by site/install.sh into
+# ~/.config/systemd/user/ (no sudo): systemctl --user status soil-site
+# install.sh points the two paths below at the checkout it runs from.
+[Unit]
+Description=Plant monitoring site (reads InfluxDB, serves the dashboard)
+Documentation=https://github.com/omedeiro/soil-sensor/tree/main/site
+After=network-online.target
+
+[Service]
+# Token and settings live outside git, chmod 600. See site/soil-site.env.example.
+EnvironmentFile=/mnt/sensor-data/config/soil-site.env
+WorkingDirectory=%h/soil-sensor/site
+ExecStart=/usr/bin/python3 %h/soil-sensor/site/server.py --quiet
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+MemoryMax=128M
+
+[Install]
+WantedBy=default.target

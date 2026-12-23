@@ -37,7 +37,7 @@ Six jobs run on every push and PR; none of them need the Pi.
 | Job | Checks |
 | --- | ------ |
 | **Dashboards** | `validate-config.py`; all tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match `generate-dashboard.py` output; `check-no-data-panels.py`; `tests/test-no-data-checker.sh` |
-| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=warning` (settings in `.shellcheckrc`), `ruff check` (rules in `ruff.toml`), `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `tests/test-install-backup.sh`, `scripts/check-versions.sh` and `tests/test-bump-version.sh`, `scripts/check-doc-links.py` (every relative Markdown link and `#heading` resolves; offline) and its self-test, `py_compile` on every `.py` |
+| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=warning` (settings in `.shellcheckrc`), `ruff check` (rules in `ruff.toml`), `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `tests/test-site.py` (the standalone site in `site/` against a fake InfluxDB), `tests/test-install-backup.sh`, `scripts/check-versions.sh` and `tests/test-bump-version.sh`, `scripts/check-doc-links.py` (every relative Markdown link and `#heading` resolves; offline) and its self-test, `py_compile` on every `.py` |
 | **Backup & restore** | `tests/test-backup-restore.sh`: the real `sensor-backup.sh` and `restore-influxdb.sh` against a scratch InfluxDB whose binaries are lifted from the image `rpi-setup/docker-compose.yml` pins, plus restic |
 | **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys, firmware credentials, literal `user:password` on curl, Grafana/InfluxDB admin passwords; `tests/test-check-secrets.sh` proves each rule |
 | **Gitleaks** | pinned gitleaks with `.gitleaks.toml` over the working tree and over the commits the PR or push adds (not the old history) |
@@ -70,6 +70,7 @@ Actions are pinned by commit and the pip tools CI installs (PlatformIO, ruff, sh
 - Documentation: `/docs`
 - Tests: `/tests`
 - Dashboard scripts: `/scripts`
+- Standalone monitoring site (alternative to Grafana, see `site/README.md`): `/site`
 - Grafana dashboards: `/grafana-dashboards`
 
 ## Common Mistakes to Avoid
