@@ -1,6 +1,6 @@
 # User-level unit for the monitoring site. Installed by site/install.sh into
 # ~/.config/systemd/user/ (no sudo): systemctl --user status soil-site
-# install.sh rewrites the %h/soil-sensor/site paths below to the checkout it runs from.
+# install.sh points the two paths below at the checkout it runs from.
 [Unit]
 Description=Plant monitoring site (reads InfluxDB, serves the dashboard)
 Documentation=https://github.com/omedeiro/soil-sensor/tree/main/site
