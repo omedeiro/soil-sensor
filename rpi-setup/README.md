@@ -2,6 +2,15 @@
 
 Scripts for installing and configuring the Soil Moisture Monitoring System on Raspberry Pi 5.
 
+> **Two install paths are documented here, and only one is in service.** The Pi
+> was rebuilt with InfluxDB in Docker ([RECOVERY.md](RECOVERY.md),
+> [`docker-compose.yml`](docker-compose.yml)). `install.sh` below is the older
+> native (apt) install. The systemd units in `systemd/` are templates: not all
+> of them are installed on the Pi. What was actually found there is recorded in
+> [`.claude/skills/pi-access/SKILL.md`](../.claude/skills/pi-access/SKILL.md);
+> check with `./install-health-timers.sh --check` and `./install-backup.sh --check`
+> before assuming a unit is running.
+
 ---
 
 ## Quick Start
@@ -211,7 +220,7 @@ After installation, these systemd services are available:
 | `cloudflared` | Cloudflare Tunnel (if installed) | ✅ Yes |
 | `system-metrics-collector` | Pi CPU/RAM/disk monitoring | ✅ Yes |
 | `sensor-health-check.timer` | Sensor-down and system-down Slack alerts | ✅ Yes |
-| `sensor-backup.timer` | Daily backup at 3:00 AM | ✅ Yes |
+| `sensor-backup.timer` | Nightly backup at 3:00 AM (see [RECOVERY.md](RECOVERY.md#backup-and-restore-procedures)) | ✅ Yes |
 | `startup-logger` | Boot event logging (if installed) | ✅ Yes |
 
 **Common commands:**
@@ -244,11 +253,14 @@ rpi-setup/
 ├── install-logging.sh                  # Enhanced logging installer
 ├── install-health-timers.sh            # Slack alert timers (sensor down, system down, low moisture)
 ├── remove-legacy-monitors.sh           # Removes retired monitors still installed on the Pi
+├── install-backup.sh                   # Nightly backup: scripts, unit, timer (--check to audit)
+├── install-influx-cli.sh               # influx CLI on the host (the backup needs it)
 ├── install-audit-logger.sh             # Audit logger installer
 ├── README.md                           # This file
 ├── LOGGING_README.md                   # Logging documentation
 ├── scripts/
-│   ├── sensor-backup.sh                # Daily backup script
+│   ├── sensor-backup.sh                # Nightly backup: InfluxDB, Grafana, config, off-device copy
+│   ├── restore-influxdb.sh             # List, verify and restore those backups
 │   ├── check-sensor-health.sh          # Sensor-down / system-down alerts
 │   ├── check-soil-moisture.sh          # Low-moisture alerts
 │   ├── startup-logger.sh               # Boot event logger

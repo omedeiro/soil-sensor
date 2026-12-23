@@ -101,20 +101,19 @@ git commit -m "feat: add new feature"
 ./scripts/bump-version.sh <major|minor|patch> [firmware|system|docs]
 
 # Examples:
-./scripts/bump-version.sh minor system   # System update (2.5.0 → 2.6.0)
-./scripts/bump-version.sh minor firmware # Firmware update (2.2.0 → 2.3.0)
-./scripts/bump-version.sh patch docs     # Docs update (2.5.0 → 2.5.1)
+./scripts/bump-version.sh minor --dry-run   # show what would change
+./scripts/bump-version.sh minor             # system release
+./scripts/bump-version.sh minor firmware    # system and firmware
 ```
 
 **What the script updates:**
-- ✅ `CHANGELOG.md` — Adds new version entry
-- ✅ `README.md` — Updates main version header
-- ✅ `firmware/src/config.h` — Updates firmware version (if firmware bump)
-- ✅ `grafana-dashboards/README.md` — Updates dashboard suite version
+- ✅ `VERSION` — the system version, the only place it is written
+- ✅ `docs/CHANGELOG.md` — what is under `[Unreleased]` becomes the new release
+- ✅ `firmware/src/config.h` — `FIRMWARE_VERSION` (if firmware bump)
 
 **Manual steps after script:**
-1. Edit `CHANGELOG.md` — Replace "TODO: Add changes here" with actual changes
-2. Review changes — `git diff`
+1. Review changes — `git diff`
+2. Check — `./scripts/check-versions.sh`
 3. Commit version bump — `git add . && git commit -m "chore: bump version to vX.Y.Z"`
 
 ### 3. Push Branch and Create PR

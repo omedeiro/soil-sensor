@@ -19,8 +19,7 @@ import os
 import sys
 import time
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Tuple
-from urllib.parse import urljoin
+from typing import Optional
 
 try:
     import requests
@@ -88,7 +87,7 @@ class GrafanaPanelChecker:
             timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             print(f"[{timestamp}] {level}: {message}", file=sys.stderr)
     
-    def get_dashboards(self, dashboard_uid: Optional[str] = None) -> List[Dict]:
+    def get_dashboards(self, dashboard_uid: Optional[str] = None) -> list[dict]:
         """Get list of dashboards from Grafana"""
         if dashboard_uid:
             self.log(f"Fetching dashboard: {dashboard_uid}")
@@ -108,7 +107,7 @@ class GrafanaPanelChecker:
             response.raise_for_status()
             return response.json()
     
-    def get_dashboard_details(self, dashboard_uid: str) -> Dict:
+    def get_dashboard_details(self, dashboard_uid: str) -> dict:
         """Get full dashboard details including panels"""
         self.log(f"Fetching dashboard details: {dashboard_uid}")
         url = f"{self.grafana_url}/api/dashboards/uid/{dashboard_uid}"
@@ -116,7 +115,7 @@ class GrafanaPanelChecker:
         response.raise_for_status()
         return response.json()
     
-    def extract_queries_from_panel(self, panel: Dict) -> List[Dict]:
+    def extract_queries_from_panel(self, panel: dict) -> list[dict]:
         """Extract InfluxDB queries from panel configuration"""
         queries = []
         
@@ -139,7 +138,7 @@ class GrafanaPanelChecker:
         
         return queries
     
-    def test_influx_query(self, query: str) -> Tuple[str, int, Optional[str], float]:
+    def test_influx_query(self, query: str) -> tuple[str, int, Optional[str], float]:
         """
         Test Flux query against InfluxDB
         
@@ -187,7 +186,7 @@ class GrafanaPanelChecker:
             query_time = time.time() - start_time
             return STATUS_QUERY_ERROR, 0, str(e), query_time
     
-    def check_panel(self, panel: Dict) -> Dict:
+    def check_panel(self, panel: dict) -> dict:
         """Check health of a single panel"""
         panel_id = panel.get('id', 'unknown')
         panel_title = panel.get('title', 'Untitled')
@@ -266,7 +265,7 @@ class GrafanaPanelChecker:
         
         return result
     
-    def get_template_variables(self, dashboard_data: Dict) -> Dict[str, str]:
+    def get_template_variables(self, dashboard_data: dict) -> dict[str, str]:
         """Extract template variables and their current values"""
         variables = {}
         templating = dashboard_data.get('templating', {})
@@ -286,11 +285,11 @@ class GrafanaPanelChecker:
         
         return variables
     
-    def substitute_variables(self, query: str, variables: Dict[str, str]) -> str:
+    def substitute_variables(self, query: str, variables: dict[str, str]) -> str:
         """Substitute template variables in query"""
         # First substitute Grafana built-in time range variables
         # Use last 7 days as default for time range
-        from datetime import datetime, timedelta
+        from datetime import datetime
         now = datetime.utcnow()
         start_time = now - timedelta(days=7)
         
@@ -311,7 +310,7 @@ class GrafanaPanelChecker:
             query = query.replace(placeholder_alt, var_value)
         return query
     
-    def check_dashboard(self, dashboard_uid: str) -> Dict:
+    def check_dashboard(self, dashboard_uid: str) -> dict:
         """Check all panels in a dashboard"""
         dashboard_details = self.get_dashboard_details(dashboard_uid)
         dashboard_data = dashboard_details['dashboard']
@@ -329,7 +328,7 @@ class GrafanaPanelChecker:
         }
         
         # Recursively find all panels (including nested panels in rows)
-        def extract_panels(panels: List[Dict]) -> List[Dict]:
+        def extract_panels(panels: list[dict]) -> list[dict]:
             all_panels = []
             for panel in panels:
                 if panel.get('type') == 'row' and 'panels' in panel:
@@ -346,7 +345,7 @@ class GrafanaPanelChecker:
         
         return result
     
-    def check_all_dashboards(self, dashboard_uid: Optional[str] = None) -> Dict:
+    def check_all_dashboards(self, dashboard_uid: Optional[str] = None) -> dict:
         """Check all dashboards and generate report"""
         dashboards = self.get_dashboards(dashboard_uid)
         
@@ -399,7 +398,7 @@ class GrafanaPanelChecker:
         return report
 
 
-def format_report_human(report: Dict) -> str:
+def format_report_human(report: dict) -> str:
     """Format report for human-readable terminal output"""
     lines = []
     

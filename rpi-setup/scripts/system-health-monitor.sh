@@ -51,7 +51,7 @@ check_influxdb() {
                 return 0
             else
                 alert "✗ InfluxDB auto-recovery failed - manual intervention required"
-                alert "Run: sudo /home/omedeiro/soil-sensor/rpi-setup/scripts/recover-influxdb.sh"
+                alert "See Backup and Restore Procedures in rpi-setup/RECOVERY.md (restore-influxdb.sh)"
                 return 1
             fi
         else

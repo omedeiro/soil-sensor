@@ -150,7 +150,7 @@ def main():
     
     # Parse JSON
     try:
-        with open(config_file, 'r') as f:
+        with open(config_file) as f:
             config = json.load(f)
     except json.JSONDecodeError as e:
         print(f"✗ Invalid JSON syntax: {e}")

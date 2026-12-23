@@ -1,0 +1,10 @@
+# ShellCheck settings for this repo. CI and scripts/run-ci-checks.sh run at
+# --severity=warning; this file is picked up automatically from the repo root.
+
+# SC2155 (declare and assign separately): 36 places, all `local x=$(...)` whose
+# exit status the script does not use. Not worth the churn in scripts that can
+# only be tried on the Pi.
+disable=SC2155
+
+# Let `source` lines that name a file be followed.
+external-sources=true

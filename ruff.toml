@@ -1,0 +1,18 @@
+# Python lint settings. CI runs `ruff check` with the version pinned in
+# .github/workflows/ci.yml; `./scripts/run-ci-checks.sh` runs it when ruff is
+# installed. Formatting is not enforced.
+target-version = "py39"     # the oldest Python these scripts are run with (macOS system python3)
+line-length = 120
+
+[lint]
+select = [
+    "E4", "E7", "E9",   # import placement, statement errors, syntax errors
+    "F",                # pyflakes: unused imports and variables, undefined names
+    "I",                # import order
+    "B",                # likely bugs
+    "UP",               # syntax older than target-version needs
+    "PLW1510",          # subprocess.run without an explicit check=
+]
+ignore = [
+    "E741",             # single-letter names such as `l` in short comprehensions
+]

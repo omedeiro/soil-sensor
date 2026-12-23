@@ -20,7 +20,7 @@ sudo ./install.sh          # installs InfluxDB, Grafana, systemd services
 **Post-installation:**
 1. Configure InfluxDB: `http://<pi-ip>:8086` (create org, bucket, tokens)
 2. Configure Grafana: `http://<pi-ip>:3000` (add data source, import dashboards)
-3. Update ESP8266 `config.h` with InfluxDB token and URL (see `soil-sensor-firmware` skill)
+3. Put the InfluxDB token in the ESP8266 `secrets.h` and the URL in `config.h` (see `soil-sensor-firmware` skill)
 
 ## InfluxDB Configuration (one-time)
 - Open `http://<pi-ip>:8086`
@@ -63,7 +63,7 @@ export INFLUX_TOKEN="your_write_token"
 4. **Flash ESP8266:**
    ```bash
    cd firmware
-   # Edit src/config.h with InfluxDB token and Pi IP
+   # Edit src/secrets.h (InfluxDB token) and src/config.h (Pi IP)
    pio run --target upload
    pio device monitor
    ```

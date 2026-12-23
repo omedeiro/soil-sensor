@@ -25,19 +25,20 @@ matching skill before doing the work rather than guessing.
 
 1. `git checkout -b feature/<name>` (or `fix/`, `docs/`, `hotfix/`)
 2. Make changes; for dashboards: edit `sensors-config.json` → `./scripts/validate-config.py` → `./scripts/generate-dashboard.py` → deploy
-3. Optional version bump: `./scripts/bump-version.sh <major|minor|patch> [firmware|system|docs]`
+3. New changelog entries go under `## [Unreleased]` in `docs/CHANGELOG.md`. To cut a release: `./scripts/bump-version.sh <major|minor|patch> [firmware]` (the system version lives only in `VERSION`, the firmware version only in `firmware/src/config.h`)
 4. `./scripts/run-ci-checks.sh` — runs exactly what CI runs, minus the firmware build
 5. `git push -u origin <branch>` then `gh pr create` with summary/changes/testing checklist
 6. Merge with `gh pr merge --squash` after review
 
 ## CI (`.github/workflows/ci.yml`)
 
-Five jobs run on every push and PR; none of them need the Pi.
+Six jobs run on every push and PR; none of them need the Pi.
 
 | Job | Checks |
 | --- | ------ |
 | **Dashboards** | `validate-config.py`; all tracked JSON parses; `soil-moisture-main.json` and `sensor-explorer.json` still match `generate-dashboard.py` output; `check-no-data-panels.py`; `tests/test-no-data-checker.sh` |
-| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=error`, `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `tests/test-site.py` (the standalone site in `site/` against a fake InfluxDB), `py_compile` on every `.py` |
+| **Shell & Python** | `bash -n` on every `.sh`, `shellcheck --severity=warning` (settings in `.shellcheckrc`), `ruff check` (rules in `ruff.toml`), `tests/test-flash-fleet.sh` (the real `flash-fleet.sh` against stubbed `pio`/`ping`/`arp`/`ssh`), `tests/test-alert-state.py` (the real alerting scripts against a mock InfluxDB and Slack, over several runs), `tests/test-remove-legacy-monitors.sh`, `tests/test-site.py` (the standalone site in `site/` against a fake InfluxDB), `tests/test-install-backup.sh`, `scripts/check-versions.sh` and `tests/test-bump-version.sh`, `scripts/check-doc-links.py` (every relative Markdown link and `#heading` resolves; offline) and its self-test, `py_compile` on every `.py` |
+| **Backup & restore** | `tests/test-backup-restore.sh`: the real `sensor-backup.sh` and `restore-influxdb.sh` against a scratch InfluxDB whose binaries are lifted from the image `rpi-setup/docker-compose.yml` pins, plus restic |
 | **Secret scan** | `scripts/check-secrets.sh` — tokens, webhooks, inline systemd secrets, private keys, firmware credentials, literal `user:password` on curl, Grafana/InfluxDB admin passwords; `tests/test-check-secrets.sh` proves each rule |
 | **Gitleaks** | pinned gitleaks with `.gitleaks.toml` over the working tree and over the commits the PR or push adds (not the old history) |
 | **Firmware** | `pio test -e native` (host unit tests for `firmware/lib/sensor_core`), then `pio run -e esp8266` against `secrets.h.example` for both device types (soil, and climate via `-DDEVICE_TYPE=1`) |
@@ -47,7 +48,9 @@ panel-health monitor: it compares every dashboard query against
 `influx-schema.json` (measurements/tags/fields as actually written by the
 firmware and the Pi collectors) and `sensors-config.json`. A query filtering on
 a field nothing writes — or on a *tag* via `_field ==` — fails the build.
-Run everything locally with `./scripts/run-ci-checks.sh`.
+Run everything locally with `./scripts/run-ci-checks.sh`. A check whose tool is not installed is reported as skipped, not passed.
+
+Actions are pinned by commit and the pip tools CI installs (PlatformIO, ruff, shellcheck) by version in `.github/requirements-ci.txt`; Dependabot (`.github/dependabot.yml`) proposes the updates. Every job has a `timeout-minutes`.
 
 ## Architecture
 
@@ -75,7 +78,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 1. **Wrong InfluxDB port:** InfluxDB is on 8086, not 5001 (5001 was legacy SQLite server)
 2. **Wrong HTTP status code:** InfluxDB returns 204 (not 201) on successful write
 3. **IP mismatch:** `DB_SERVER_URL` in `config.h` must match Raspberry Pi IP (10.128.198.28)
-4. **Missing/invalid token:** `INFLUX_TOKEN` must be set in `config.h` after InfluxDB setup
+4. **Missing/invalid token:** `INFLUX_TOKEN` must be set in `firmware/src/secrets.h` (untracked; copy `secrets.h.example`) after InfluxDB setup
 5. **Token permissions:** ESP8266 token needs **write** permission, Grafana token needs **read** permission
 6. **Sensor voltage:** Must power sensor from 3.3V pin, not 5V (ADC max is 1.0V)
 7. **Flashing without serial check:** Always run `pio device monitor` after upload to verify WiFi/DB connection
@@ -87,6 +90,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 13. **Alert state in /tmp:** rate-limit and alert-state files belong on `/mnt/sensor-data` — a reboot must not reset a 24h suppression window. Alert state is per sensor and per plant (`down-<id>.state`, `dry-<id>.state`), cleared on recovery; never key it on a set of sensors or stamp plants an alert did not name. After touching `check-sensor-health.sh`, `check-soil-moisture.sh` or `send-slack-alert.sh`, run `./tests/test-alert-state.py`
 14. **Querying a field nothing writes:** a dashboard query filtering on an unknown `_field` (or on a *tag* such as `event_type` via `_field ==`) renders "No Data" forever. `influx-schema.json` is the contract; `./scripts/check-no-data-panels.py` enforces it in CI. When firmware starts writing a new field, add it to `influx-schema.json` in the same commit
 15. **Hard-coded `aggregateWindow` on a time-picker panel:** a query over `v.timeRangeStart`/`v.timeRangeStop` with a fixed `every: 5m` returns more points than Grafana will draw once the range is long enough, and the panel is truncated with "A query returned too many datapoints". Use `every: v.windowPeriod` and set the panel's min interval (`"interval": "5m"`) to the sensor's sample rate. Fixed windows are fine only on queries with a fixed `range(start: -6h)`
+16. **Restoring InfluxDB by hand:** never move, copy or unpack files into `/mnt/sensor-data/influxdb`. An `influx backup` is not a copy of the data directory. Use `rpi-setup/scripts/restore-influxdb.sh` (`--verify` to rehearse, `--bucket` to put readings back, `--full` for a new drive). After touching it or `sensor-backup.sh`, run `./tests/test-backup-restore.sh` (needs `influxd` and `influx` on `PATH`; CI runs it against the pinned image), and re-run `sudo ./rpi-setup/install-backup.sh` on the Pi, because the timer runs the copy in `/usr/local/bin`
 
 ## System Information
 
@@ -120,7 +124,7 @@ Run everything locally with `./scripts/run-ci-checks.sh`.
 - `docs/README.md` — Technical documentation (WiFi stability, Grafana Cloud setup, InfluxDB notes)
 - `docs/guides/TROUBLESHOOTING_NO_DATA.md` — Panel health troubleshooting guide (v2.9.0)
 - `influx-schema.json` — InfluxDB measurements/tags/fields as written by the firmware and Pi collectors (checked in CI)
-- `.github/workflows/ci.yml` — CI: dashboards, shell/python, secret scan, gitleaks, firmware build
+- `.github/workflows/ci.yml` — CI: dashboards, shell/python, backup and restore, secret scan, gitleaks, firmware build
 - `docs/guides/SLACK_NOTIFICATIONS.md` — Slack alerting: low moisture, sensor down, system down
 - `grafana-dashboards/README.md` — Dashboard installation, customization, and alert setup
 - `README.md` — Project overview and setup instructions

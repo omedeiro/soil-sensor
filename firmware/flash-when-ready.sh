@@ -20,7 +20,7 @@
 #   ./flash-when-ready.sh sensor-8 [sensor-5 ...]     # default: 20 min per device
 
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 TIMEOUT_S="${TIMEOUT_S:-1200}"
 [ $# -ge 1 ] || { echo "usage: $0 <device-id> [device-id...]"; exit 2; }
 

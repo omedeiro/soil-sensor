@@ -1,6 +1,6 @@
 # Grafana Dashboards Guide
 
-8 production-ready dashboards for the Soil Moisture Monitoring System (v2.11.2).
+8 production-ready dashboards for the Soil Moisture Monitoring System.
 
 All dashboards feature:
 - **High-contrast color scheme** per sensor (7 distinct colors for easy identification)
@@ -252,7 +252,7 @@ own database; `/mnt/sensor-data/grafana/dashboards/` holds stale reference copie
 5. Confirm datasource (should auto-detect `InfluxDB`)
 6. Click **Import**
 
-Repeat for all 7 dashboards.
+Repeat for every dashboard.
 
 ---
 
@@ -546,7 +546,7 @@ export INFLUX_TOKEN="<your-read-token>"
 ```
 
 **What it tests:**
-- Queries all panels in all 6 dashboards
+- Queries all panels in every dashboard
 - Verifies data returned from InfluxDB
 - Detects query errors and schema issues
 - Shows actual values for verification
@@ -708,7 +708,7 @@ curl -H "Authorization: Bearer <api-key>" \
 - [Main README](../README.md) — Complete setup and installation guide
 - [Technical Documentation](../docs/README.md) — WiFi stability, Grafana Cloud setup, InfluxDB notes
 - [AGENTS.md](../AGENTS.md) — Agent instructions and technical reference
-- [CHANGELOG.md](../CHANGELOG.md) — Version history and release notes
+- [CHANGELOG.md](../docs/CHANGELOG.md) — Version history and release notes
 
 ---
 

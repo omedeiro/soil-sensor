@@ -1,7 +1,7 @@
 #!/bin/bash
 # Start the soil sensor database server
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 
 echo "═══════════════════════════════════════"
 echo "  🌱 Soil Sensor Database Server"

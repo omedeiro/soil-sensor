@@ -111,8 +111,11 @@ echo ""
 
 # ── Verify the token actually works ──────────────────────────────────────────
 echo "── Verifying InfluxDB access ───────────────────────────────"
-set +u; source "$ENV_FILE"; set -u
-if curl -sf --max-time 5 "${INFLUX_URL}/health" | grep -q '"status":"pass"'; then
+set +u
+# shellcheck source=/dev/null  # written by this script a few lines up
+source "$ENV_FILE"
+set -u
+if grep -q '"status":"pass"' <<< "$(curl -sf --max-time 5 "${INFLUX_URL}/health")"; then
     ok "InfluxDB reachable at $INFLUX_URL"
 else
     die "InfluxDB not reachable at $INFLUX_URL"

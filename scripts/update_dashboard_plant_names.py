@@ -61,7 +61,7 @@ def update_dashboard_file(filepath):
     print(f"\nProcessing: {filepath.name}")
     
     try:
-        with open(filepath, 'r') as f:
+        with open(filepath) as f:
             dashboard = json.load(f)
         
         # Update sensor options

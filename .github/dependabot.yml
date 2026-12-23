@@ -1,0 +1,28 @@
+# Weekly update PRs for everything CI and the Pi pull in by version:
+# the actions (pinned by commit), the pip tools CI installs, and the image
+# digests in rpi-setup/docker-compose.yml.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: weekly
+    groups:
+      ci-tools:
+        patterns: ["*"]
+
+  # InfluxDB and Grafana on the Pi. A merged update changes nothing on the Pi
+  # until `docker compose pull && docker compose up -d` is run there; CI's
+  # backup and restore job runs against the InfluxDB image named here.
+  - package-ecosystem: docker-compose
+    directory: /rpi-setup
+    schedule:
+      interval: monthly

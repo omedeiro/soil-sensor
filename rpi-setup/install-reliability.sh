@@ -50,36 +50,13 @@ if ! systemctl is-active --quiet influxdb; then
         
         # Check if bolt file exists and is readable
         if [ ! -r /mnt/sensor-data/influxdb/influxd.bolt ]; then
-            log "CRITICAL: Bolt file missing or unreadable - initiating emergency recovery"
-            
-            # Find most recent backup
-            LATEST_BACKUP=$(ls -td /mnt/sensor-data/backups/influx_* 2>/dev/null | head -1)
-            
-            if [ -n "$LATEST_BACKUP" ]; then
-                log "Found backup: $LATEST_BACKUP"
-                log "Restoring from backup..."
-                
-                systemctl stop influxdb
-                mkdir -p /mnt/sensor-data/influxdb
-                
-                cd "$LATEST_BACKUP"
-                gunzip -c *.bolt.gz > /mnt/sensor-data/influxdb/influxd.bolt 2>/dev/null || true
-                gunzip -c *.sqlite.gz > /mnt/sensor-data/influxdb/influxd.sqlite 2>/dev/null || true
-                
-                mkdir -p /mnt/sensor-data/influxdb/engine
-                for tarfile in *.tar.gz; do
-                    tar -xzf "$tarfile" -C /mnt/sensor-data/influxdb/engine 2>/dev/null || true
-                done
-                
-                chown -R influxdb:influxdb /mnt/sensor-data/influxdb
-                
-                systemctl reset-failed influxdb
-                systemctl start influxdb
-                
-                log "Recovery attempt complete"
-            else
-                log "CRITICAL: No backups found - manual intervention required"
-            fi
+            # No automatic restore. This used to unpack the newest backup's
+            # files straight into the data directory, which is not how an
+            # `influx backup` is restored and was never tested. A missing bolt
+            # file usually means the drive is not mounted, where writing into
+            # the mount point makes things worse.
+            log "CRITICAL: Bolt file missing or unreadable - NOT restoring automatically"
+            log "Check that /mnt/sensor-data is mounted, then see 'Backup and Restore Procedures' in rpi-setup/RECOVERY.md (restore-influxdb.sh --full)"
         else
             # Just try to restart
             log "Attempting simple restart..."

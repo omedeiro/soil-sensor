@@ -176,7 +176,7 @@ See `docs/MULTI_SENSOR_GUIDE.md` for the complete deployment guide.
 ## Firmware File Organization (`/firmware/src/`)
 
 - `main.cpp` — entry point (setup/loop), watchdog, WiFi stability integration
-- `config.h` — **all configuration constants** (InfluxDB URL, tokens, WiFi settings)
+- `config.h` — **all configuration constants** (InfluxDB URL, WiFi settings); credentials (WiFi, InfluxDB token, OTA password) are in the untracked `secrets.h`
 - `sensor.{h,cpp}` — ADC reading + moisture calculation
 - `database_client.{h,cpp}` — InfluxDB line protocol, HTTP POST, retry logic, queue drain
 - `wifi_manager.{h,cpp}` — WiFi connect flow, power management tuning

@@ -669,112 +669,160 @@ curl -s -XPOST "http://localhost:8086/api/v2/query?org=soil-monitoring" \
 ### Configure Automated Backups
 
 ```bash
-# Create backup script
-sudo mkdir -p /mnt/sensor-data/backups
-sudo tee /usr/local/bin/backup-sensor-data.sh > /dev/null <<'EOF'
-#!/bin/bash
-BACKUP_DIR="/mnt/sensor-data/backups"
-DATE=$(date +%Y%m%d_%H%M%S)
-
-# Backup InfluxDB
-docker exec influxdb influx backup /var/lib/influxdb2/backup-$DATE
-docker cp influxdb:/var/lib/influxdb2/backup-$DATE $BACKUP_DIR/influxdb-$DATE
-
-# Backup Grafana
-tar -czf $BACKUP_DIR/grafana-$DATE.tar.gz /mnt/sensor-data/grafana/data
-
-# Delete backups older than 30 days
-find $BACKUP_DIR -type d -name "influxdb-*" -mtime +30 -exec rm -rf {} \;
-find $BACKUP_DIR -type f -name "grafana-*.tar.gz" -mtime +30 -delete
-
-echo "Backup completed: $DATE"
-EOF
-
-sudo chmod +x /usr/local/bin/backup-sensor-data.sh
-
-# Create systemd timer
-sudo tee /etc/systemd/system/backup-sensor-data.timer > /dev/null <<'EOF'
-[Unit]
-Description=Daily sensor data backup
-
-[Timer]
-OnCalendar=daily
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-EOF
-
-sudo tee /etc/systemd/system/backup-sensor-data.service > /dev/null <<'EOF'
-[Unit]
-Description=Backup sensor data
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/backup-sensor-data.sh
-EOF
-
-# Enable timer
-sudo systemctl daemon-reload
-sudo systemctl enable backup-sensor-data.timer
-sudo systemctl start backup-sensor-data.timer
-
-# Verify
-sudo systemctl list-timers backup-sensor-data.timer
+cd ~/soil-sensor/rpi-setup
+sudo bash install-influx-cli.sh      # the backup needs the influx CLI on the host
+sudo ./install-backup.sh             # scripts, unit, 03:00 timer, backup.env template
+./install-backup.sh --check          # audit any time, no sudo
 ```
+
+Then set up the off-device copy and the heartbeat below. Until you do, every
+backup sits on the same USB drive as the data it protects, and a weekly Slack
+message says so.
 
 ---
 
 ## Backup and Restore Procedures
 
-### InfluxDB Backup
+There is one backup (`sensor-backup.sh`, every night at 03:00) and one restore
+(`restore-influxdb.sh`). Both are tested in CI against the InfluxDB version in
+`docker-compose.yml` (`tests/test-backup-restore.sh`): the backup is taken,
+readings are deleted and put back, and an empty database is rebuilt from it.
 
-**Create backup:**
+### What a Night's Backup Holds
+
+| Written to `/mnt/sensor-data/backups` | Contents |
+|---|---|
+| `influx_<timestamp>/` | `influx backup`: every bucket, plus users and tokens |
+| `system_<timestamp>.tar.gz` | Grafana's database (`grafana/grafana.db`), all of `/mnt/sensor-data/config` (tokens, Slack webhook), the Cloudflare tunnel credentials, `/etc/default/grafana-server`, `docker-compose.yml` (under `files/`) |
+| `export_<timestamp>.csv` | The last 30 days of readings, readable without InfluxDB |
+
+Local copies are kept for 30 days. The directory is `chmod 700` because the
+archive holds tokens.
+
+A step that fails sends a Slack alert ("Soil sensor backup FAILED") and the
+unit exits non-zero. Log: `/mnt/sensor-data/logs/backup.log`.
+
+### Off-Device Copy (restic)
+
+Without this, losing the USB drive loses the data and every backup of it.
+
 ```bash
-# Manual backup
-docker exec influxdb influx backup /var/lib/influxdb2/backup-$(date +%Y%m%d)
+sudo apt install restic
 
-# Copy to external location
-docker cp influxdb:/var/lib/influxdb2/backup-$(date +%Y%m%d) ~/influxdb-backup-$(date +%Y%m%d)
+# 1. A password for the repository. STORE A COPY SOMEWHERE ELSE (password
+#    manager). The repository cannot be read without it, and this file lives
+#    on the drive you are protecting against losing.
+( umask 077; openssl rand -base64 32 > /mnt/sensor-data/config/restic-password )
+
+# 2. Where the copies go. Edit /mnt/sensor-data/config/backup.env:
+#      RESTIC_REPOSITORY=sftp:user@nas:/backups/soil-sensor
+#      RESTIC_PASSWORD_FILE=/mnt/sensor-data/config/restic-password
+#    Any restic backend works (SFTP to another machine, Backblaze B2, an
+#    S3-compatible bucket). For S3/B2 add the access keys to the same file.
+#    The backup runs as root, so an SFTP target needs root's SSH key.
+
+# 3. Run one backup and read the result. The first run creates the repository.
+sudo systemctl start sensor-backup.service
+tail -40 /mnt/sensor-data/logs/backup.log      # look for "Off-device copy complete"
 ```
 
-**Restore backup:**
-```bash
-# Copy backup into container
-docker cp ~/influxdb-backup-20260610 influxdb:/var/lib/influxdb2/
+The repository keeps 14 daily, 8 weekly and 12 monthly snapshots.
 
-# Restore
-docker exec influxdb influx restore /var/lib/influxdb2/backup-20260610
+### Notice a Night With No Backup
 
-# Restart container
-docker restart influxdb
+A failed backup alerts through Slack. A backup that never ran (Pi off, timer
+disabled, drive gone) cannot alert, so let an outside service notice the
+silence: create a check at a dead-man service such as healthchecks.io with a
+period of 1 day and a grace of a few hours, and put its ping URL in
+`backup.env`:
+
+```
+BACKUP_HEARTBEAT_URL=https://hc-ping.com/<your-check-id>
 ```
 
-### Grafana Backup
+The URL is pinged only after a night in which every step succeeded. The sensor
+health check has the same thing for the alerting itself (`HEARTBEAT_URL` in
+`soil-alerts.env`, see `docs/guides/SLACK_NOTIFICATIONS.md`).
 
-**Create backup:**
+### Check That a Backup Restores
+
 ```bash
-# Backup dashboards, datasources, settings
-tar -czf ~/grafana-backup-$(date +%Y%m%d).tar.gz /mnt/sensor-data/grafana/data
+sudo restore-influxdb.sh --list       # what is there
+sudo restore-influxdb.sh --verify     # restore the newest into a scratch bucket, count, delete
 ```
 
-**Restore backup:**
+`--verify` changes nothing that lasts. The nightly backup runs it on itself
+every Sunday (`BACKUP_VERIFY=always` in `backup.env` for every night) and
+alerts if the backup does not restore.
+
+### Restore: Readings Were Deleted or Damaged
+
+InfluxDB is running, but readings are missing (a bad delete, a bucket emptied
+by mistake).
+
 ```bash
-# Stop Grafana
-docker stop grafana
-
-# Restore data
-sudo rm -rf /mnt/sensor-data/grafana/data/*
-sudo tar -xzf ~/grafana-backup-20260610.tar.gz -C /
-
-# Fix permissions
-sudo chown -R 472:472 /mnt/sensor-data/grafana
-
-# Start Grafana
-docker start grafana
+sudo restore-influxdb.sh --bucket                                  # newest backup
+sudo restore-influxdb.sh --bucket /mnt/sensor-data/backups/influx_20261201_030012
 ```
+
+The backup is restored into a scratch bucket and its readings are copied into
+`sensor-readings`. The bucket keeps its ID, so the sensors' write token and
+Grafana's read token keep working, and readings newer than the backup are kept.
+
+### Restore: New Drive or New InfluxDB
+
+The drive was replaced and InfluxDB is empty.
+
+1. Bring up a fresh InfluxDB (Steps 3 to 5 above) and install the CLI and the
+   scripts (`install-influx-cli.sh`, `install-backup.sh`).
+
+2. Get the backup back from the off-device repository:
+   ```bash
+   export RESTIC_REPOSITORY=sftp:user@nas:/backups/soil-sensor
+   export RESTIC_PASSWORD_FILE=~/restic-password      # the copy you kept elsewhere
+   restic snapshots
+   sudo -E restic restore latest --target /mnt/sensor-data/from-backup
+   # -> /mnt/sensor-data/from-backup/mnt/sensor-data/backups/influx_<timestamp>/
+   #    /mnt/sensor-data/from-backup/mnt/sensor-data/backups/system_<timestamp>.tar.gz
+   ```
+
+3. Restore everything, including users and tokens. Paste the new install's
+   operator token when prompted, so it stays out of the shell history:
+   ```bash
+   read -rs INFLUX_ADMIN_TOKEN && export INFLUX_ADMIN_TOKEN
+   sudo --preserve-env=INFLUX_ADMIN_TOKEN restore-influxdb.sh --full \
+       /mnt/sensor-data/from-backup/mnt/sensor-data/backups/influx_<timestamp>
+   ```
+   This replaces everything in the new InfluxDB with the backup. The sensors'
+   and Grafana's tokens from before work again, so no sensor needs reflashing.
+   The token you just pasted stops working; the tokens from before are in the
+   `config/` files restored in the next step.
+
+4. Restore Grafana and the config files from the system archive:
+   ```bash
+   mkdir ~/system-restore
+   sudo tar -xzf /mnt/sensor-data/from-backup/mnt/sensor-data/backups/system_<timestamp>.tar.gz -C ~/system-restore
+   sudo ls -R ~/system-restore | head -40
+
+   # Tokens, Slack webhook, alert settings
+   sudo cp -a ~/system-restore/config/. /mnt/sensor-data/config/
+
+   # Grafana: dashboards, datasources, users
+   docker stop grafana
+   sudo cp ~/system-restore/grafana/grafana.db /mnt/sensor-data/grafana/data/grafana.db
+   sudo chown 472:472 /mnt/sensor-data/grafana/data/grafana.db
+   docker start grafana
+
+   # Cloudflare tunnel credentials and the rest are under files/ with their
+   # original paths, e.g. files/etc/cloudflared -> /etc/cloudflared
+   ```
+   Delete `~/system-restore` and `/mnt/sensor-data/from-backup` when you are
+   done: they hold tokens.
 
 ### Full System Backup (USB Drive)
+
+An image of the whole drive, for moving to a new drive by hand. Not a
+replacement for the nightly backup.
 
 **Create backup:**
 ```bash
@@ -790,22 +838,17 @@ sudo dd if=/path/to/external/sensor-data-backup-20260610.img of=/dev/sda1 bs=4M 
 
 ### Export Data for Migration
 
-**Export InfluxDB data to CSV:**
+The nightly backup already writes the last 30 days as
+`/mnt/sensor-data/backups/export_<timestamp>.csv`. For everything:
+
 ```bash
-# Export all sensor readings to CSV
-docker exec influxdb influx query \
+influx query \
   --org soil-monitoring \
-  --token <YOUR_READ_TOKEN> \
+  --token "$INFLUX_TOKEN" \
   'from(bucket: "sensor-readings")
    |> range(start: 0)
    |> pivot(rowKey:["_time"], columnKey: ["_field"], valueColumn: "_value")' \
   --raw > sensor-data-export-$(date +%Y%m%d).csv
-```
-
-**Import CSV to new InfluxDB instance:**
-```bash
-# Use InfluxDB UI: Load Data → File Upload → CSV
-# Or use API (see InfluxDB documentation)
 ```
 
 ---
@@ -833,8 +876,8 @@ docker exec influxdb influx query \
 **What needs manual attention after recovery:**
 - ⚠️ Update ESP8266 sensors with new InfluxDB token (7 sensors)
 - ⚠️ Change Grafana admin password from default
-- ⚠️ Configure automated backups (optional but recommended)
-- ⚠️ Import historical data if available from backup
+- ⚠️ Install the nightly backup and its off-device copy (`sudo ./install-backup.sh`, see [Backup and Restore Procedures](#backup-and-restore-procedures))
+- ⚠️ Restore historical data from the backup (`restore-influxdb.sh --full`)
 
 **Estimated recovery time:**
 - Fresh install: ~2 hours

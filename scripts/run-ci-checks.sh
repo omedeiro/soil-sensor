@@ -119,13 +119,17 @@ check_shell_syntax() {
 }
 
 check_shellcheck() {
-    if ! command -v shellcheck > /dev/null 2>&1; then
-        echo "  shellcheck not installed — skipping (CI runs it)"
-        return 0
-    fi
+    # Settings are in .shellcheckrc.
     # shellcheck disable=SC2046
-    shellcheck --severity=error $(git ls-files '*.sh') || return 1
-    echo "  no shellcheck errors"
+    shellcheck --severity=warning $(git ls-files '*.sh') || return 1
+    echo "  no shellcheck warnings"
+}
+
+check_ruff() {
+    # Rules are in ruff.toml.
+    # shellcheck disable=SC2046
+    ruff check --quiet $(git ls-files '*.py') || return 1
+    echo "  no ruff findings"
 }
 
 check_python_syntax() {
@@ -139,10 +143,6 @@ check_python_syntax() {
 }
 
 check_gitleaks() {
-    if ! command -v gitleaks > /dev/null 2>&1; then
-        echo "  gitleaks not installed — skipping (CI runs it)"
-        return 0
-    fi
     # Working tree, then whatever this branch adds on top of main.
     gitleaks dir . --config .gitleaks.toml --no-banner --redact=100 || return 1
     if git rev-parse --verify --quiet origin/main > /dev/null; then
@@ -174,15 +174,39 @@ run_check "Dashboards are generated"          check_dashboards_are_generated
 run_check "No \"No Data\" panels"             ./scripts/check-no-data-panels.py --no-color
 run_check "Panel checker self-test"           ./tests/test-no-data-checker.sh
 run_check "Shell syntax"                      check_shell_syntax
-run_check "ShellCheck"                        check_shellcheck
+# A tool that is not installed is a skipped check, not a passed one.
+if command -v shellcheck > /dev/null 2>&1; then
+    run_check "ShellCheck"                    check_shellcheck
+else
+    skip_check "ShellCheck" "shellcheck not installed (pip install shellcheck-py)"
+fi
+if command -v ruff > /dev/null 2>&1; then
+    run_check "Ruff"                          check_ruff
+else
+    skip_check "Ruff" "ruff not installed (pip install ruff)"
+fi
 run_check "Flash script tests"                ./tests/test-flash-fleet.sh
 run_check "Alert state tests"                 ./tests/test-alert-state.py
 run_check "Legacy monitor removal tests"      ./tests/test-remove-legacy-monitors.sh
 run_check "Monitoring site tests"             ./tests/test-site.py
+run_check "Backup installer tests"            ./tests/test-install-backup.sh
+run_check "Versions are consistent"           ./scripts/check-versions.sh
+run_check "Version script tests"              ./tests/test-bump-version.sh
+run_check "Doc links"                         ./scripts/check-doc-links.py
+run_check "Doc link checker self-test"        ./tests/test-check-doc-links.sh
+if command -v influxd > /dev/null 2>&1 && command -v influx > /dev/null 2>&1; then
+    run_check "Backup and restore tests"      ./tests/test-backup-restore.sh
+else
+    skip_check "Backup and restore tests" "influxd and influx not installed (CI lifts them from the InfluxDB image)"
+fi
 run_check "Python syntax"                     check_python_syntax
 run_check "No committed secrets"              ./scripts/check-secrets.sh
 run_check "Secret check self-test"            ./tests/test-check-secrets.sh
-run_check "Gitleaks"                          check_gitleaks
+if command -v gitleaks > /dev/null 2>&1; then
+    run_check "Gitleaks"                      check_gitleaks
+else
+    skip_check "Gitleaks" "gitleaks not installed (CI runs it)"
+fi
 
 if [ "$WITH_FIRMWARE" -eq 1 ]; then
     if command -v pio > /dev/null 2>&1; then
