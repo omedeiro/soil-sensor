@@ -41,6 +41,15 @@ cd ~/soil-sensor && git pull
 ./site/install.sh
 ```
 
+The service runs from whichever checkout `install.sh` is in. To run the site
+without updating the Pi's main checkout (and the scripts its timers use), give
+it a checkout of its own and update that one instead:
+
+```bash
+git clone https://github.com/omedeiro/soil-sensor.git ~/soil-site && ~/soil-site/site/install.sh
+cd ~/soil-site && git pull && systemctl --user restart soil-site    # later updates
+```
+
 The script needs no sudo. It installs a user-level systemd service
 (`systemctl --user status soil-site`), creates
 `/mnt/sensor-data/config/soil-site.env` (chmod 600) and checks that the site
@@ -55,9 +64,16 @@ Grafana is not touched and keeps working next to the site.
 
 `soil.owenmedeiros.com` reaches Grafana through the Cloudflare Tunnel. To
 serve this site there instead, change the tunnel's service from
-`http://localhost:3000` to `http://localhost:8088` (Cloudflare Zero Trust,
-Networks, Tunnels, `soil-sensor-grafana`, Public hostname), or add a second
-hostname for it and keep both.
+`http://localhost:3000` to `http://localhost:8088` in
+`/etc/cloudflared/config.yml` on the Pi and restart it (needs sudo):
+
+```bash
+sudo sed -i 's#http://localhost:3000#http://localhost:8088#' /etc/cloudflared/config.yml
+sudo systemctl restart cloudflared
+```
+
+Grafana stays reachable on the home network at port 3000. To go back, swap
+the two port numbers in the `sed` command and restart again.
 
 The site is built to be public: it is read-only, the only request input is the
 time range (one of four fixed values), responses are cached so page views

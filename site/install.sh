@@ -2,9 +2,13 @@
 #
 # install.sh — run the monitoring site on the Pi as a user-level systemd service.
 #
-# Run it on the Pi, from the repo checkout, as the normal user (no sudo):
+# Run it on the Pi, from a checkout of this repo, as the normal user (no sudo):
 #
 #   ./site/install.sh
+#
+# The service runs from the checkout this script is in, wherever that is, and
+# reads sensors-config.json from the same checkout. Run it again after moving
+# or re-cloning.
 #
 # It never prints a token. It does not touch Grafana, InfluxDB or the
 # Cloudflare Tunnel; pointing the public address at the site is a separate
@@ -21,12 +25,6 @@ if [ "$(id -u)" -eq 0 ]; then
     echo "Run this as your normal user, not with sudo." >&2
     exit 1
 fi
-if [ "$SITE_DIR" != "$HOME/soil-sensor/site" ]; then
-    echo "Expected the repo at $HOME/soil-sensor (found $SITE_DIR)." >&2
-    echo "soil-site.service points there; move the checkout or edit the unit." >&2
-    exit 1
-fi
-
 if [ ! -f "$ENV_FILE" ]; then
     mkdir -p "$CONFIG_DIR"
     ( umask 077; cp "$SITE_DIR/soil-site.env.example" "$ENV_FILE" )
@@ -56,7 +54,8 @@ if ! grep -q '^INFLUX_TOKEN=.\+' "$ENV_FILE"; then
 fi
 
 mkdir -p "$UNIT_DIR"
-cp "$SITE_DIR/soil-site.service" "$UNIT_DIR/soil-site.service"
+# The unit file names ~/soil-sensor/site; point it at wherever this checkout is.
+sed "s#%h/soil-sensor/site#$SITE_DIR#g" "$SITE_DIR/soil-site.service" > "$UNIT_DIR/soil-site.service"
 systemctl --user daemon-reload
 systemctl --user enable soil-site.service
 systemctl --user restart soil-site.service
