@@ -61,7 +61,8 @@ systemctl --user daemon-reload
 systemctl --user enable soil-site.service
 systemctl --user restart soil-site.service
 
-if ! loginctl show-user "$USER" --property=Linger 2>/dev/null | grep -q 'Linger=yes'; then
+linger="$(loginctl show-user "$USER" --property=Linger 2>/dev/null || true)"
+if [ "$linger" != "Linger=yes" ]; then
     echo "Note: lingering is off, so the site stops when you log out and will not"
     echo "start at boot. Turn it on once with: sudo loginctl enable-linger $USER"
 fi
