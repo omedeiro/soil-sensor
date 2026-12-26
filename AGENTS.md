@@ -104,7 +104,7 @@ Actions are pinned by commit and the pip tools CI installs (PlatformIO, ruff, sh
 - Cloudflare Tunnel: `soil-sensor-grafana` (ID: 4b8088b1-4a61-4e5e-98c9-c446b1840964). **Cloudflare-managed since 2026-12-25**: its route (`soil.owenmedeiros.com` → `http://localhost:8088`) lives in Cloudflare, and the `ingress:` block in `/etc/cloudflared/config.yml` on the Pi is ignored. Change the route in the Cloudflare dashboard or API, not in that file; see `site/README.md`
 
 **ESP8266 Sensors (all on firmware v2.4.0, DHCP, OTA-updatable):**
-- **sensor-1** (bed-room, Rubber Tree): `192.168.99.110` (MAC: 68:c6:3a:f6:b3:ae) - online
+- **sensor-1** (living-room, Peperomia Ginny; was the bed-room Rubber Tree until Dec 2026): `10.128.198.37` (MAC: 68:c6:3a:f6:b3:ae) - online
 - **sensor-2** (living-room, Monstera): `192.168.99.149` (MAC: 48:3f:da:19:c0:86) - online
 - **sensor-3** (living-room, Avocado): `192.168.99.70` (MAC: 40:91:51:4f:d9:97) - online
 - **sensor-4** (guest-room, Micro Greens): `192.168.99.105` (MAC: 48:3f:da:aa:fe:d7) - online

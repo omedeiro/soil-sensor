@@ -92,7 +92,7 @@
     {
       "id": 201,
       "type": "stat",
-      "title": "Rubber Tree",
+      "title": "Peperomia Ginny",
       "gridPos": {
         "x": 6,
         "y": 0,
@@ -1195,7 +1195,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Rubber Tree"
+                "value": "Peperomia Ginny"
               },
               {
                 "id": "thresholds",
@@ -1460,7 +1460,7 @@
       "id": 101,
       "type": "timeseries",
       "interval": "5m",
-      "title": "Rubber Tree",
+      "title": "Peperomia Ginny",
       "gridPos": {
         "x": 0,
         "y": 19,
@@ -1496,7 +1496,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "displayName": "Rubber Tree",
+          "displayName": "Peperomia Ginny",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "smooth",
