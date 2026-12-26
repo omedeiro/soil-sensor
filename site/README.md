@@ -58,22 +58,24 @@ can read InfluxDB. Settings are documented in `soil-site.env.example`.
 Use a read-only token. The site only ever queries, and the token never leaves
 the Pi: the browser talks to `server.py`, not to InfluxDB.
 
-Grafana is not touched and keeps working next to the site.
+Grafana is not touched and keeps working next to the site, on port 3000.
 
-### Making it the public page
+### The public address
 
-`soil.owenmedeiros.com` reaches Grafana through the Cloudflare Tunnel. To
-serve this site there instead, change the tunnel's service from
-`http://localhost:3000` to `http://localhost:8088` in
-`/etc/cloudflared/config.yml` on the Pi and restart it (needs sudo):
+`soil.owenmedeiros.com` serves this site (since 2026-12-25). It reaches the Pi
+through the Cloudflare Tunnel `soil-sensor-grafana`, whose route sends that
+hostname to `http://localhost:8088`.
 
-```bash
-sudo sed -i 's#http://localhost:3000#http://localhost:8088#' /etc/cloudflared/config.yml
-sudo systemctl restart cloudflared
-```
+The tunnel is Cloudflare-managed: the route is stored in Cloudflare, and the
+`ingress:` block in `/etc/cloudflared/config.yml` on the Pi (which still names
+port 3000) is ignored. That migration is one-way. To change where the public
+address goes, edit the tunnel's published application route in the Cloudflare
+dashboard (Networking, Tunnels, `soil-sensor-grafana`, Routes), or `PUT` the
+tunnel's `configurations` through the API. No sudo and no restart on the Pi:
+`cloudflared` applies the new route when Cloudflare pushes it.
 
-Grafana stays reachable on the home network at port 3000. To go back, swap
-the two port numbers in the `sed` command and restart again.
+Grafana stays reachable on the home network at port 3000. To make it public
+again, set the route's service back to `http://localhost:3000`.
 
 The site is built to be public: it is read-only, the only request input is the
 time range (one of four fixed values), responses are cached so page views
