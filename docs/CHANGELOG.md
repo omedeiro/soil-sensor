@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### The Public Address Serves the Standalone Site
+- **`soil.owenmedeiros.com` now serves `site/`** (2026-12-25) instead of Grafana. Grafana is reachable on the local network only, at port 3000
+- **The Cloudflare Tunnel is Cloudflare-managed** — its route lives in Cloudflare, not in `/etc/cloudflared/config.yml` on the Pi, whose `ingress:` block is now ignored. One-way migration; `site/README.md` says how to change the route
+- **Docs corrected** — README dashboard access and architecture, AGENTS.md system information (the tunnel ID listed there was a deleted tunnel's)
+
 #### Docs: Links That Resolve, and Which Instructions Are Current
 - **`scripts/check-doc-links.py`** — New, in CI: every relative link in the tracked Markdown files must point at a file that exists, and a `#heading` at a heading that exists. Offline; external URLs are not fetched. `tests/test-check-doc-links.sh` (12 checks)
 - **16 broken links fixed** — left behind when the docs moved under `docs/guides` and `docs/reference`; two pointed at a `firmware/README.md` that never existed

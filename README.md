@@ -10,13 +10,13 @@ Each soil sensor reads moisture every 5 minutes and posts data to a central time
 
 **Public Dashboard** (no login required):
 
-🌐 **https://soil.owenmedeiros.com** — View all dashboards live from anywhere
+🌐 **https://soil.owenmedeiros.com** — the standalone monitoring site ([`site/`](site/README.md)): what needs water, moisture history, waterings, room climate and system health
 
 **Local Network Access:**
-- http://10.128.198.28:3000 — Full dashboard access on local network
-- Admin login available for editing dashboards
+- http://10.128.198.28:8088 — the same site on the local network
+- http://10.128.198.28:3000 — Grafana, with admin login for editing dashboards (local network only since 2026-12-25)
 
-> **Note:** Public URL has anonymous read-only access. Only admins can edit dashboards.
+> **Note:** The public site is read-only. Grafana is no longer exposed publicly.
 
 ---
 
@@ -28,7 +28,8 @@ Each soil sensor reads moisture every 5 minutes and posts data to a central time
                                ▼
                     [Raspberry Pi 5 Server]
                     ├── InfluxDB 2.x  (:8086)
-                    ├── Grafana       (:3000)
+                    ├── Grafana       (:3000, local network)
+                    ├── Monitoring site (:8088)
                     └── Cloudflare Tunnel
                               │
                               ▼

@@ -99,9 +99,9 @@ Actions are pinned by commit and the pip tools CI installs (PlatformIO, ruff, sh
 - IP Address: `10.128.198.28` (DHCP on the current home network since 2026-11-28; previously `192.168.99.134` on the old one). SSH alias: `pi-ip`
 - InfluxDB: `http://10.128.198.28:8086`
 - Grafana (local): `http://10.128.198.28:3000`
-- Grafana (public): `https://soil.owenmedeiros.com`
+- Monitoring site (public): `https://soil.owenmedeiros.com`, served by `site/server.py` on the Pi at `:8088` from its own checkout `~/soil-site` (user unit `soil-site.service`). Grafana is local-network only since 2026-12-25
 - Data Storage: `/mnt/sensor-data` (256GB USB drive)
-- Cloudflare Tunnel: `soil-sensor-grafana` (ID: ec9b412a-098a-45d2-8060-f2fa7b23b477)
+- Cloudflare Tunnel: `soil-sensor-grafana` (ID: 4b8088b1-4a61-4e5e-98c9-c446b1840964). **Cloudflare-managed since 2026-12-25**: its route (`soil.owenmedeiros.com` → `http://localhost:8088`) lives in Cloudflare, and the `ingress:` block in `/etc/cloudflared/config.yml` on the Pi is ignored. Change the route in the Cloudflare dashboard or API, not in that file; see `site/README.md`
 
 **ESP8266 Sensors (all on firmware v2.4.0, DHCP, OTA-updatable):**
 - **sensor-1** (bed-room, Rubber Tree): `192.168.99.110` (MAC: 68:c6:3a:f6:b3:ae) - online
