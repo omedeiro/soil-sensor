@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### Monitoring Site: A Favicon That Shows Everywhere
+- **New sprout icon** for the site's browser tab, replacing the green drop
+- **`favicon.ico` and `apple-touch-icon.png` added** next to `favicon.svg` — Safari does not use SVG favicons and asks for `/favicon.ico`, which was a 404, and a phone home-screen shortcut had no icon
+
 #### The Public Address Serves the Standalone Site
 - **`soil.owenmedeiros.com` now serves `site/`** (2026-12-25) instead of Grafana. Grafana is reachable on the local network only, at port 3000
 - **The Cloudflare Tunnel is Cloudflare-managed** — its route lives in Cloudflare, not in `/etc/cloudflared/config.yml` on the Pi, whose `ingress:` block is now ignored. One-way migration; `site/README.md` says how to change the route
