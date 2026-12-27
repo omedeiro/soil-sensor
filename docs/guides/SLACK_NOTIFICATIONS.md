@@ -79,7 +79,7 @@ reminder for another.
 value in `sensors-config.json`:
 
 ```json
-{ "id": "sensor-4", "plant": "Micro Greens", "thresholds": { "alert": 60 } }
+{ "id": "sensor-4", "plant": "Basil", "thresholds": { "alert": 60 } }
 ```
 
 The global default is set by `--threshold` in

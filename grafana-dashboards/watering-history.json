@@ -190,7 +190,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Micro Greens"
+                "value": "Basil"
               }
             ]
           },
@@ -440,7 +440,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Micro Greens"
+                "value": "Basil"
               },
               {
                 "id": "color",
@@ -631,7 +631,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Micro Greens"
+                "value": "Basil"
               },
               {
                 "id": "color",

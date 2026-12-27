@@ -461,7 +461,7 @@
     {
       "id": 204,
       "type": "stat",
-      "title": "Micro Greens",
+      "title": "Basil",
       "gridPos": {
         "x": 0,
         "y": 4,
@@ -1309,7 +1309,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Micro Greens"
+                "value": "Basil"
               },
               {
                 "id": "thresholds",
@@ -1721,7 +1721,7 @@
       "id": 104,
       "type": "timeseries",
       "interval": "5m",
-      "title": "Micro Greens",
+      "title": "Basil",
       "gridPos": {
         "x": 12,
         "y": 26,
@@ -1757,7 +1757,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "displayName": "Micro Greens",
+          "displayName": "Basil",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "smooth",
