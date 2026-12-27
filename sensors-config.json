@@ -55,7 +55,7 @@
       "id": "sensor-4",
       "plant": "Micro Greens",
       "location": "guest-room",
-      "ip": "192.168.99.105",
+      "ip": "10.128.198.36",
       "mac": "48:3f:da:aa:fe:d7",
       "color": "#FF6B6B",
       "thresholds": {
