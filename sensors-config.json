@@ -2,9 +2,9 @@
   "sensors": [
     {
       "id": "sensor-1",
-      "plant": "Rubber Tree",
-      "location": "bed-room",
-      "ip": "192.168.99.110",
+      "plant": "Peperomia Ginny",
+      "location": "living-room",
+      "ip": "10.128.198.37",
       "mac": "68:c6:3a:f6:b3:ae",
       "color": "#73BF69",
       "thresholds": {
