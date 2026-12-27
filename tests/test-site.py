@@ -319,7 +319,7 @@ class AgainstFakeInflux(unittest.TestCase):
         self.assertIn(b"<title>Plant monitor</title>", body)
         self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
-        for path in ("/app.js", "/style.css", "/favicon.svg", "/healthz"):
+        for path in ("/app.js", "/style.css", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/healthz"):
             self.assertEqual(get(self.base, path)[0], 200, path)
 
     def test_only_files_in_static_are_served(self):
