@@ -319,7 +319,7 @@ class AgainstFakeInflux(unittest.TestCase):
         self.assertIn(b"<title>Plant monitor</title>", body)
         self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
-        for path in ("/app.js", "/style.css", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/healthz"):
+        for path in ("/app.js", "/style.css", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/theme.js", "/healthz"):
             self.assertEqual(get(self.base, path)[0], 200, path)
 
     def test_only_files_in_static_are_served(self):
@@ -333,6 +333,20 @@ class AgainstFakeInflux(unittest.TestCase):
         self.assertNotRegex(html, r"<script(?![^>]*\bsrc=)")
         self.assertNotRegex(html, r"\son\w+=|\sstyle=")
         self.assertNotIn("innerHTML", (REPO / "site" / "static" / "app.js").read_text())
+
+    def test_theme_toggle_is_wired_and_both_dark_palettes_match(self):
+        static = REPO / "site" / "static"
+        html = (static / "index.html").read_text()
+        # The saved theme has to apply before the stylesheet paints anything.
+        self.assertLess(html.index('<script src="theme.js">'), html.index('<link rel="stylesheet"'))
+        self.assertIn('id="theme-toggle"', html)
+        self.assertNotIn("innerHTML", (static / "theme.js").read_text())
+        # Dark is written twice: for a device set to dark, and for the toggle.
+        css = (static / "style.css").read_text()
+        by_device = re.search(r':root:not\(\[data-theme="light"\]\) \{(.*?)\}', css, re.S).group(1)
+        by_toggle = re.search(r':root\[data-theme="dark"\] \{(.*?)\}', css, re.S).group(1)
+        self.assertEqual(by_device.split(), by_toggle.split())
+        self.assertIn("--page:", by_toggle)
 
     def test_queries_only_use_what_the_schema_says_is_written(self):
         get(self.base, "/api/status")

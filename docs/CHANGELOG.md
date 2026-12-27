@@ -104,6 +104,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+#### Monitoring Site: Light/Dark Toggle
+- **Sun/moon button in the top bar** switches the site between light and dark. Until it is used, the page follows the device as before
+- **The choice is remembered per browser**, applied before the first paint (`site/static/theme.js`, loaded in `<head>`) so a dark page never flashes light on load
+- **Choosing the device's own theme clears the saved choice**, so the page goes back to following the device
+
 #### Continuous Integration
 - **`.github/workflows/ci.yml`** — New: four jobs on every push and pull request, none of which need the Pi. *Dashboards* (config validation, JSON parse, generated-dashboard drift, "No Data" check, checker self-test), *Shell & Python* (`bash -n`, `shellcheck --severity=error`, `py_compile`), *Secret scan*, and *Firmware build* (`pio run -e esp8266` against `secrets.h.example`)
 - **`scripts/check-no-data-panels.py`** — New: static "No Data" panel checker, the CI counterpart to the Pi's live `check-grafana-panels.py`. Compares every query in `grafana-dashboards/` against `influx-schema.json` and `sensors-config.json` and fails on a wrong datasource UID or bucket, a panel with no query, an unknown measurement/field/tag, a `_field` filter naming what is really a tag, an unconfigured `device_id`, a `from()` without `range()`, unbalanced brackets, or an undefined `${variable}`. Text and JSON output; exit 1 when a panel would render "No Data"
