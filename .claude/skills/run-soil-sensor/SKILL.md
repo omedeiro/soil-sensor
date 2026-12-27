@@ -42,7 +42,7 @@ Prints the script's own output, then the JSON Slack actually received, decoded:
 ```
   ┌ SLACK :warning: Soil Moisture Low
   │ 2 plants need water:
-  │   • Basil (sensor-4) — 28.4% (threshold 50%)
+  │   • Basil - Auk (sensor-4) — 28.4% (threshold 50%)
   │   • Parsley (sensor-7) — 41.9% (threshold 50%)
   └ color=#ff9900
 ```
