@@ -23,6 +23,8 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-num: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 16px;
+  --moon: block;
+  --sun: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -41,6 +43,8 @@
     --room-4: #e24d8b;
     --idle: #737c75;
     --shadow: 0 0 0 1px rgba(255, 255, 255, .04);
+    --moon: none;
+    --sun: block;
   }
 }
 :root[data-theme="dark"] {
@@ -59,6 +63,8 @@
   --room-4: #e24d8b;
   --idle: #737c75;
   --shadow: 0 0 0 1px rgba(255, 255, 255, .04);
+  --moon: none;
+  --sun: block;
 }
 
 * { box-sizing: border-box; }
@@ -102,6 +108,17 @@ a { color: inherit; }
 .live.ok .dot { background: var(--good); }
 .live.bad .dot { background: var(--crit); }
 .live.demo .dot { background: var(--warn); }
+/* Shows the theme a click switches to: a moon in light, a sun in dark. */
+.theme-toggle {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin: -4px -8px -4px -10px;
+  padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.theme-toggle[hidden] { display: none; }
+.theme-toggle:hover { background: var(--sunken); color: var(--ink); }
+.theme-toggle svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle .moon { display: var(--moon); }
+.theme-toggle .sun { display: var(--sun); }
 
 main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 40px; display: flex; flex-direction: column; gap: 40px; }
 section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

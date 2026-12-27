@@ -21,6 +21,10 @@ What is on the page:
 - **System**: each sensor's status, signal, uptime and firmware, the Pi's
   health, and recent device events.
 
+The page follows the device's light or dark setting. The sun/moon button in the
+top bar switches to the other theme and the browser remembers it; switching
+back to the device's own theme makes the page follow the device again.
+
 Plants, rooms and thresholds come from `sensors-config.json`, the same file
 the Grafana dashboards and Slack alerts use. There is nothing to regenerate
 when it changes: restart the service.
