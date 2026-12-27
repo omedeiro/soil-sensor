@@ -38,7 +38,7 @@
       "id": "sensor-3",
       "plant": "Avocado",
       "location": "living-room",
-      "ip": "192.168.99.70",
+      "ip": "10.128.198.45",
       "mac": "40:91:51:4f:d9:97",
       "color": "#5794F2",
       "thresholds": {
