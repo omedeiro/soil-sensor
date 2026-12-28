@@ -106,7 +106,7 @@
       "id": "sensor-7",
       "plant": "Parsley",
       "location": "guest-room",
-      "ip": "192.168.99.141",
+      "ip": "10.128.198.50",
       "mac": "84:cc:a8:a7:96:32",
       "color": "#5DDBDB",
       "thresholds": {
