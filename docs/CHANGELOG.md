@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+#### Hardware: D1 mini Build
+- **`hardware/D1_MINI.md` and `hardware/d1-mini-wiring.svg`** — wiring for the USB-C D1 mini (CH340C, ESP-12F): the sensor cable soldered to 3V3, GND and A0 from the ESP-12F side, its JST end kept. The housing for it is `parts/soil_sensor_mini_pod.py` in mech-design
+
 ### Changed
 
 #### Monitoring Site: A Favicon That Shows Everywhere

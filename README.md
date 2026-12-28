@@ -138,6 +138,7 @@ soil-sensor/
 │   └── systemd/                  # Service files for Pi services
 ├── hardware/                     # Wiring diagrams & BOM
 │   ├── BOM.md
+│   ├── D1_MINI.md               # D1 mini wiring + housing
 │   └── SCHEMATIC.md
 ├── tests/                        # Integration tests
 │   ├── test_influx_write.sh

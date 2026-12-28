@@ -1,6 +1,9 @@
 # Electrical Schematic — Wiring Guide
 ## ESP8266 + Capacitive Soil Moisture Sensor v1.2
 
+Building on the compact USB-C D1 mini? See [D1_MINI.md](D1_MINI.md) for its
+wiring diagram (soldered leads, no headers) and housing.
+
 ```
                           ┌─────────────────────────┐
                           │      ESP8266 Module      │

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="860" viewBox="0 0 960 860" font-family="Helvetica, Arial, sans-serif">
+  <title>D1 mini (USB-C, CH340C) + capacitive soil sensor v1.2: wiring</title>
+  <rect width="960" height="860" fill="#ffffff"/>
+  <text x="40" y="40" font-size="22" font-weight="bold" fill="#1d2733">D1 mini soil sensor: wiring</text>
+  <text x="40" y="64" font-size="13" fill="#4a5866">Three wires, soldered to the pads from the ESP-12F side. The sensor end keeps its JST plug. Drawn to scale (8 px per mm).</text>
+
+  <!-- ===== D1 mini, seen from the ESP-12F (back) side, USB-C up ===== -->
+  <g transform="translate(80,110)">
+    <text x="102" y="-14" font-size="13" font-weight="bold" fill="#1d2733" text-anchor="middle">D1 mini, ESP-12F side (solder here)</text>
+    <!-- PCB outline: reset notch top-right (3V3 side), chamfers at the antenna end -->
+    <path d="M0,0 H192 V59 H205 V253.6 L185,273.6 H20 L0,253.6 Z" fill="#1f4fa8" stroke="#0e2d66" stroke-width="2"/>
+    <!-- USB-C on the far side (dashed) -->
+    <rect x="62.5" y="-2" width="71.5" height="59" rx="6" fill="none" stroke="#c8d3e6" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="98" y="34" font-size="11" fill="#c8d3e6" text-anchor="middle">USB-C</text>
+    <text x="98" y="47" font-size="9" fill="#c8d3e6" text-anchor="middle">(other face)</text>
+    <!-- ESP-12F module and its can -->
+    <rect x="38.4" y="75.2" width="128" height="192" fill="#2b2b2b" stroke="#111" stroke-width="1"/>
+    <rect x="48.4" y="87.2" width="108" height="120" fill="#b9bdc2" stroke="#7d8287" stroke-width="1"/>
+    <text x="102.4" y="140" font-size="12" fill="#2b2b2b" text-anchor="middle">ESP-12F</text>
+    <text x="102.4" y="156" font-size="10" fill="#2b2b2b" text-anchor="middle">shield can</text>
+    <path d="M52,255 v-30 h18 v24 h18 v-24 h18 v24 h18 v-24 h18 v30" fill="none" stroke="#c9a24a" stroke-width="2"/>
+    <text x="102.4" y="219" font-size="9" fill="#c9a24a" text-anchor="middle">antenna</text>
+
+    <!-- Left row seen from the back: 5V GND D4 D3 D2 D1 RX TX -->
+    <g font-size="11" fill="#1d2733" text-anchor="end">
+      <circle cx="11" cy="68.8" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="-8" y="72.8">5V</text>
+      <circle cx="11" cy="89.1" r="6.8" fill="#111111" stroke="#ffffff" stroke-width="2"/><text x="-8" y="93.1" font-weight="bold">GND</text>
+      <circle cx="11" cy="109.4" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="-8" y="113.4">D4</text>
+      <circle cx="11" cy="129.8" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="-8" y="133.8">D3</text>
+      <circle cx="11" cy="150.1" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="-8" y="154.1">D2</text>
+      <circle cx="11" cy="170.4" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="-8" y="174.4">D1</text>
+      <circle cx="11" cy="190.7" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="-8" y="194.7">RX</text>
+      <circle cx="11" cy="211.0" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="-8" y="215.0">TX</text>
+    </g>
+    <!-- Right row seen from the back: 3V3 D8 D7 D6 D5 D0 A0 RST -->
+    <g font-size="11" fill="#1d2733">
+      <circle cx="194" cy="68.8" r="6.8" fill="#d62828" stroke="#ffffff" stroke-width="2"/><text x="211" y="72.8" font-weight="bold">3V3</text>
+      <circle cx="194" cy="89.1" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="211" y="93.1">D8</text>
+      <circle cx="194" cy="109.4" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="211" y="113.4">D7</text>
+      <circle cx="194" cy="129.8" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="211" y="133.8">D6</text>
+      <circle cx="194" cy="150.1" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="211" y="154.1">D5</text>
+      <circle cx="194" cy="170.4" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="211" y="174.4">D0</text>
+      <circle cx="194" cy="190.7" r="6.8" fill="#f2b705" stroke="#ffffff" stroke-width="2"/><text x="211" y="194.7" font-weight="bold">A0</text>
+      <circle cx="194" cy="211.0" r="6.8" fill="#d9d9d9" stroke="#8a8a8a"/><text x="211" y="215.0">RST</text>
+    </g>
+    <text x="102" y="296" font-size="11" fill="#4a5866" text-anchor="middle">25.6 x 34.2 mm, no mounting holes</text>
+  </g>
+
+  <!-- ===== Capacitive soil sensor v1.2, connector end up (top 25 mm shown) ===== -->
+  <g transform="translate(470,470)">
+    <text x="90" y="232" font-size="13" font-weight="bold" fill="#1d2733" text-anchor="middle">Capacitive soil sensor v1.2</text>
+    <path d="M0,0 H180 V136 L172,144 V160 L180,168 V200 Q135,190 90,200 T0,200 V168 L8,160 V144 L0,136 Z" fill="#202020" stroke="#000" stroke-width="1.5"/>
+    <text x="196" y="156" font-size="11" fill="#4a5866">notch: the housing's</text>
+    <text x="196" y="170" font-size="11" fill="#4a5866">teeth sit in it</text>
+    <text x="196" y="60" font-size="11" fill="#4a5866">components face</text>
+    <text x="196" y="74" font-size="11" fill="#4a5866">the lid</text>
+    <!-- JST PH 3-pin and plug -->
+    <rect x="30" y="-40" width="120" height="44" rx="3" fill="#f3efe4" stroke="#9c9480"/>
+    <text x="196" y="-20" font-size="11" fill="#4a5866">JST PH plug (kept,</text>
+    <text x="196" y="-6" font-size="11" fill="#4a5866">unplugs to swap sensors)</text>
+    <g font-size="10" fill="#1d2733" text-anchor="middle">
+      <text x="55" y="-4">AOUT</text><text x="90" y="-4">VCC</text><text x="125" y="-4">GND</text>
+    </g>
+    <circle cx="55" cy="-24" r="4" fill="#f2b705"/>
+    <circle cx="90" cy="-24" r="4" fill="#d62828"/>
+    <circle cx="125" cy="-24" r="4" fill="#111111"/>
+  </g>
+
+  <!-- ===== Wires: JST pins at (525/560/595, 446) -> pads ===== -->
+  <g fill="none" stroke-width="4" stroke-linecap="round">
+    <path d="M525,446 C525,380 274,400 274,300.7" stroke="#f2b705"/>
+    <path d="M560,446 C560,330 330,300 300,240 S274,200 274,178.8" stroke="#d62828"/>
+    <path d="M595,446 C595,250 200,330 150,260 S91,230 91,199.1" stroke="#111111"/>
+  </g>
+
+  <!-- ===== Connection table ===== -->
+  <g transform="translate(640,110)" font-size="13" fill="#1d2733">
+    <text x="0" y="0" font-weight="bold">Connections</text>
+    <line x1="0" y1="10" x2="280" y2="10" stroke="#c9d1da"/>
+    <text x="0" y="30" font-weight="bold">Sensor</text><text x="80" y="30" font-weight="bold">D1 mini</text><text x="160" y="30" font-weight="bold">Wire</text>
+    <rect x="0" y="40" width="10" height="10" fill="#d62828"/><text x="16" y="50">VCC</text><text x="80" y="50">3V3</text><text x="160" y="50">red</text>
+    <rect x="0" y="62" width="10" height="10" fill="#111111"/><text x="16" y="72">GND</text><text x="80" y="72">GND</text><text x="160" y="72">black</text>
+    <rect x="0" y="84" width="10" height="10" fill="#f2b705"/><text x="16" y="94">AOUT</text><text x="80" y="94">A0</text><text x="160" y="94">yellow</text>
+    <line x1="0" y1="106" x2="280" y2="106" stroke="#c9d1da"/>
+    <text x="0" y="128" font-size="12" fill="#4a5866">Power: 5 V in on the USB-C.</text>
+    <text x="0" y="146" font-size="12" fill="#4a5866">Nothing else is connected.</text>
+  </g>
+
+  <!-- ===== Notes ===== -->
+  <g transform="translate(40,740)" font-size="12" fill="#1d2733">
+    <text x="0" y="0" font-weight="bold">Notes</text>
+    <text x="0" y="20">1. Cut the Dupont ends off the sensor cable, leaving about 45 mm from the JST plug. Strip 2 mm, tin, solder from the ESP-12F side.</text>
+    <text x="0" y="38">2. Lay the three leads flat over the shield can toward the antenna end; the lid's two lower ribs leave a 6 mm gap for them in the middle.</text>
+    <text x="0" y="56">3. Power the sensor from 3V3, not 5V. The D1 mini's A0 has an on-board 220k/100k divider, so it reads 0 to 3.2 V full scale.</text>
+    <text x="0" y="74">4. Wire colours vary between cable batches: go by the VCC / GND / AOUT silkscreen beside the sensor's connector, not by colour.</text>
+  </g>
+</svg>
