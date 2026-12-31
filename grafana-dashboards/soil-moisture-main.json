@@ -830,7 +830,7 @@
     {
       "id": 207,
       "type": "stat",
-      "title": "Parsley",
+      "title": "Avocado - Blue Pot",
       "gridPos": {
         "x": 18,
         "y": 4,
@@ -1423,7 +1423,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Parsley"
+                "value": "Avocado - Blue Pot"
               },
               {
                 "id": "thresholds",
@@ -1982,7 +1982,7 @@
       "id": 107,
       "type": "timeseries",
       "interval": "5m",
-      "title": "Parsley",
+      "title": "Avocado - Blue Pot",
       "gridPos": {
         "x": 0,
         "y": 40,
@@ -2018,7 +2018,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "displayName": "Parsley",
+          "displayName": "Avocado - Blue Pot",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "smooth",
