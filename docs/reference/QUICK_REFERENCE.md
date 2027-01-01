@@ -180,7 +180,7 @@ Active sensors use these colors for easy visual distinction:
 | 4 | Basil - Auk | Red | `#FF6B6B` |
 | 5 | ZZ Plant | Purple | `#B877D9` |
 | 6 | Ficus Elastica Ruby | Orange | `#FF9830` |
-| 7 | Basil - pot | Cyan | `#5DDBDB` |
+| 7 | Avocado - Blue Pot | Cyan | `#5DDBDB` |
 
 **Tip:** Use distinct colors for easy identification in graphs. [Coolors.co](https://coolors.co/) is a great tool for generating color palettes.
 

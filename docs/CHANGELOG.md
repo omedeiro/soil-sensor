@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+#### Sensor Rename
+- **sensor-7 is now "Avocado - Blue Pot"** (was "Parsley") — `sensors-config.json`, the dashboards and the docs. Readings are stored by `device_id`, so the history from before the change is the parsley's
+
 #### Monitoring Site: A Favicon That Shows Everywhere
 - **New sprout icon** for the site's browser tab, replacing the green drop
 - **`favicon.ico` and `apple-touch-icon.png` added** next to `favicon.svg` — Safari does not use SVG favicons and asks for `/favicon.ico`, which was a 404, and a phone home-screen shortcut had no icon

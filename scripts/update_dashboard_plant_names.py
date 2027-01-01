@@ -16,7 +16,7 @@ PLANT_MAP = {
     "sensor-4": ("Guest Room", "Basil - Auk"),
     "sensor-5": ("Bed Room", "ZZ Plant"),
     "sensor-6": ("Living Room", "Ficus Elastica Ruby"),
-    "sensor-7": ("Guest Room", "Basil - pot"),
+    "sensor-7": ("Guest Room", "Avocado - Blue Pot"),
 }
 
 def update_sensor_options(dashboard_data):
