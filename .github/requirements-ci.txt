@@ -1,5 +1,5 @@
 # Tools CI installs with pip, pinned so a release of one of them cannot turn
 # main red on its own. Dependabot proposes the updates (.github/dependabot.yml).
 platformio==6.2.0
-ruff==0.16.9
+ruff==0.17.8
 shellcheck-py==0.12.0.1
